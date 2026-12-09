@@ -135,7 +135,7 @@ public sealed class OEEService : IOEEService
             ProductionLosses = productionLosses,
             ProductionDate = resolvedProductionDate,
             AvailableDataPeriod = dataset.UsesEnteredRecords
-                ? "Calculated only from production and downtime records entered in this session for the selected date and shift."
+                ? "Calculated only from production and downtime records entered in this application and stored in Neon PostgreSQL for the selected date and shift."
                 : "Fictional sample records are replayed for the selected shift and production date.",
             UsesEnteredRecords = dataset.UsesEnteredRecords,
             OeeTrend = oeeTrend,
@@ -209,7 +209,7 @@ public sealed class OEEService : IOEEService
             ShiftWindow = $"{dataset.ShiftStart:HH:mm} – {dataset.ShiftEnd:HH:mm}",
             ProductionDate = resolvedProductionDate,
             AvailableDataPeriod = dataset.UsesEnteredRecords
-                ? "Calculated only from records entered in this session for the selected date and shift."
+                ? "Calculated only from records entered in this application and stored in Neon PostgreSQL for the selected date and shift."
                 : "Fictional sample records are replayed for the selected shift and production date.",
             UsesEnteredRecords = dataset.UsesEnteredRecords
         };

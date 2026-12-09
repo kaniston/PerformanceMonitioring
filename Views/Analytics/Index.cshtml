@@ -193,8 +193,8 @@ else
 
     <div class="source-strip">
         <span class="source-strip-badge source-strip-badge--sample @(Model.IncludesSampleData ? "" : "is-hidden")">Includes sample data</span>
-        <span class="source-strip-badge source-strip-badge--entered @(Model.IncludesEnteredRecords ? "" : "is-hidden")">Includes session records</span>
-        <span>@Model.EvaluatedMachineShifts machine-shift row(s) evaluated. Sample and session records are never mixed inside one date/shift calculation.</span>
+        <span class="source-strip-badge source-strip-badge--entered @(Model.IncludesEnteredRecords ? "" : "is-hidden")">Includes entered records</span>
+        <span>@Model.EvaluatedMachineShifts machine-shift row(s) evaluated. Sample and entered records are never mixed inside one date/shift calculation.</span>
     </div>
 
     <div class="section-heading section-heading--spaced">

@@ -87,9 +87,9 @@ public sealed class MachineService : IMachineService
         };
 
         await _machineRepository.AddAsync(machine, cancellationToken);
-        _logger.LogInformation("Created demonstration machine {MachineCode} ({MachineId}).", machine.MachineCode, machine.Id);
+        _logger.LogInformation("Created machine {MachineCode} ({MachineId}).", machine.MachineCode, machine.Id);
 
-        return ServiceResult.Success($"Machine {machine.MachineCode} was added to the demonstration store.");
+        return ServiceResult.Success($"Machine {machine.MachineCode} was added and is stored in Neon PostgreSQL.");
     }
 
     public async Task<ServiceResult> UpdateAsync(
@@ -152,8 +152,8 @@ public sealed class MachineService : IMachineService
             return ServiceResult.Failure("The machine could not be updated.");
         }
 
-        _logger.LogInformation("Updated demonstration machine {MachineCode} ({MachineId}).", updated.MachineCode, updated.Id);
-        return ServiceResult.Success($"Machine {updated.MachineCode} was updated in the demonstration store.");
+        _logger.LogInformation("Updated machine {MachineCode} ({MachineId}).", updated.MachineCode, updated.Id);
+        return ServiceResult.Success($"Machine {updated.MachineCode} was updated.");
     }
 
     public async Task<ServiceResult> SetActiveAsync(
@@ -184,7 +184,7 @@ public sealed class MachineService : IMachineService
 
         await _machineRepository.UpdateAsync(updated, cancellationToken);
         _logger.LogInformation(
-            "Set demonstration machine {MachineCode} active state to {IsActive}.",
+            "Set machine {MachineCode} active state to {IsActive}.",
             updated.MachineCode,
             isActive);
 
@@ -220,8 +220,17 @@ public sealed class MachineService : IMachineService
             return ServiceResult.Failure("The machine could not be deleted.");
         }
 
-        _logger.LogInformation("Deleted demonstration machine {MachineCode} ({MachineId}).", existing.MachineCode, existing.Id);
-        return ServiceResult.Success($"Machine {existing.MachineCode} was deleted from the demonstration store.");
+        _logger.LogInformation("Deleted machine {MachineCode} ({MachineId}).", existing.MachineCode, existing.Id);
+        return ServiceResult.Success($"Machine {existing.MachineCode} was deleted.");
+    }
+
+    public async Task<(int ProductionCount, int DowntimeCount)> GetRecordCountsAsync(
+        string machineId,
+        CancellationToken cancellationToken = default)
+    {
+        var productionCount = await _productionRepository.CountForMachineAsync(machineId, cancellationToken);
+        var downtimeCount = await _downtimeRepository.CountForMachineAsync(machineId, cancellationToken);
+        return (productionCount, downtimeCount);
     }
 
     public async Task<IReadOnlyList<ProductionRecord>> GetProductionRecordsAsync(

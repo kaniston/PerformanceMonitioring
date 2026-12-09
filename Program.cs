@@ -1,14 +1,58 @@
+using System.Net.Sockets;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Mvc.Authorization;
+using Npgsql;
 using PerformanceMonitoring.Configuration;
-using PerformanceMonitoring.Data.InMemory;
+using PerformanceMonitoring.Data.Neon;
 using PerformanceMonitoring.Repositories.Implementations;
 using PerformanceMonitoring.Repositories.Interfaces;
 using PerformanceMonitoring.Services;
 using PerformanceMonitoring.Services.Interfaces;
+using PerformanceMonitoring.Services.Neon;
+
+// The Neon CLI writes DATABASE_URL and NEON_AUTH_BASE_URL to the git-ignored .env.local
+// file. Capture any values that are already exported so the startup log can say which
+// source actually wins: process environment variables are never overridden by the files.
+var databaseUrlSetBeforeFileLoad = Environment.GetEnvironmentVariable(NeonConnectionConfiguration.VariableName);
+var environmentFiles = EnvironmentFileLoader.Load();
+
+// Throws a secret-free, actionable message when DATABASE_URL is missing, malformed,
+// still a placeholder, or lacks a host, database, user or password.
+var databaseConfiguration = NeonConnectionConfiguration.Load(databaseUrlSetBeforeFileLoad, environmentFiles);
+
+var neonAuthBaseUrl = Environment.GetEnvironmentVariable("NEON_AUTH_BASE_URL")
+    ?? throw new InvalidOperationException(
+        "NEON_AUTH_BASE_URL is not set. Set it from the branch's Neon Auth URL, " +
+        "for example https://<endpoint>.neonauth.<region>.aws.neon.tech/<database>/auth.");
+if (!Uri.TryCreate(neonAuthBaseUrl, UriKind.Absolute, out var neonAuthUri) ||
+    (neonAuthUri.Scheme != Uri.UriSchemeHttps && neonAuthUri.Scheme != Uri.UriSchemeHttp))
+{
+    throw new InvalidOperationException("NEON_AUTH_BASE_URL must be an absolute HTTP or HTTPS URL.");
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
 // MVC and strongly typed configuration.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+    options.Filters.Add(new AuthorizeFilter()));
+builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = NeonSessionAuthenticationHandler.SchemeName;
+        options.DefaultChallengeScheme = NeonSessionAuthenticationHandler.SchemeName;
+    })
+    .AddScheme<AuthenticationSchemeOptions, NeonSessionAuthenticationHandler>(
+        NeonSessionAuthenticationHandler.SchemeName,
+        _ => { });
+builder.Services.AddAuthorization();
+
+var dataSource = NeonDatabase.CreateDataSource(databaseConfiguration);
+builder.Services.AddSingleton(dataSource);
+builder.Services.AddSingleton(databaseConfiguration);
+builder.Services.AddSingleton(new NeonAuthConfiguration(neonAuthBaseUrl));
+builder.Services.AddSingleton<NeonDatabaseInitializer>();
+builder.Services.AddHttpClient("NeonAuthApi", client =>
+    client.Timeout = TimeSpan.FromSeconds(8));
 
 builder.Services
     .AddOptions<OeeSettings>()
@@ -92,15 +136,11 @@ builder.Services.AddSingleton<OeeMetricsFactory>();
 builder.Services.AddSingleton<ILossAnalysisService, LossAnalysisService>();
 builder.Services.AddSingleton<IReportCsvService, ReportCsvService>();
 
-// Day 3 database-ready abstraction. No database engine has been selected, so the
-// repository contracts are backed by a process-local demonstration store. Replace
-// these registrations with the approved provider's implementations later; no
-// controller or OEE formula needs to change.
-builder.Services.AddSingleton<DemoProductionDataStore>();
-builder.Services.AddScoped<IMachineRepository, InMemoryMachineRepository>();
-builder.Services.AddScoped<IProductionRecordRepository, InMemoryProductionRecordRepository>();
-builder.Services.AddScoped<IDowntimeRecordRepository, InMemoryDowntimeRecordRepository>();
-builder.Services.AddScoped<IShiftRepository, InMemoryShiftRepository>();
+// Neon repositories persist machine, shift, production, and downtime records.
+builder.Services.AddScoped<IMachineRepository, NeonMachineRepository>();
+builder.Services.AddScoped<IProductionRecordRepository, NeonProductionRecordRepository>();
+builder.Services.AddScoped<IDowntimeRecordRepository, NeonDowntimeRecordRepository>();
+builder.Services.AddScoped<IShiftRepository, NeonShiftRepository>();
 
 // Application services own validation and business rules.
 builder.Services.AddScoped<IShiftService, ShiftService>();
@@ -117,16 +157,47 @@ builder.Services.AddScoped<IOeeRangeService, OeeRangeService>();
 builder.Services.AddScoped<IOEEService, OEEService>();
 
 // Day 4 analytics, alerting and reporting. Demonstration targets, alert rules
-// and generated alerts are process-local only; no database or external
-// notification service is connected.
+// and generated alerts are process-local only; external notifications are not configured.
 builder.Services.AddSingleton<IDemoTargetService, DemoTargetStore>();
 builder.Services.AddSingleton<DemoAlertRuleStore>();
 builder.Services.AddSingleton<InMemoryAlertStore>();
+builder.Services.AddSingleton<ISettingsStore, SettingsStore>();
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 builder.Services.AddScoped<IAlertService, AlertService>();
 builder.Services.AddScoped<IReportService, ReportService>();
 
 var app = builder.Build();
+
+app.Logger.LogInformation(
+    "Neon PostgreSQL target {DatabaseTarget}. Configuration source: {ConfigurationSource}.",
+    databaseConfiguration.Describe(),
+    databaseConfiguration.Source);
+
+try
+{
+    await app.Services.GetRequiredService<NeonDatabaseInitializer>().InitializeAsync();
+}
+catch (Exception exception) when (exception is NpgsqlException or SocketException or TimeoutException)
+{
+    // Keep the original exception as the inner exception, but lead with the host, the
+    // configuration source and the fix instead of a bare "No such host is known".
+    app.Logger.LogCritical(exception, "Neon PostgreSQL initialization failed.");
+    throw new InvalidOperationException(
+        NeonDatabase.BuildStartupFailureMessage(databaseConfiguration, exception),
+        exception);
+}
+
+// Azure App Service (and most PaaS) terminates TLS at the edge and forwards requests over
+// HTTP with X-Forwarded-* headers. Trust them so Request.Scheme/Host reflect the public
+// origin: this keeps HTTPS redirection, HSTS and the Secure cookie flag correct.
+// Known networks/proxies are cleared because App Service's front-end IPs are not fixed.
+var forwardedHeadersOptions = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+};
+forwardedHeadersOptions.KnownIPNetworks.Clear();
+forwardedHeadersOptions.KnownProxies.Clear();
+app.UseForwardedHeaders(forwardedHeadersOptions);
 
 if (!app.Environment.IsDevelopment())
 {
@@ -135,7 +206,21 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+// Baseline browser hardening. A full Content-Security-Policy is not set here because
+// the dashboard, analytics and report pages embed JSON payloads for Chart.js; adding
+// nonce-based script rules is tracked as a deployment follow-up in docs/KNOWN_LIMITATIONS.md.
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["X-Frame-Options"] = "DENY";
+    headers["Referrer-Policy"] = "no-referrer";
+    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    await next();
+});
+
 app.UseRouting();
+app.UseAuthentication();
 app.UseAuthorization();
 
 // .NET 10 static-asset pipeline with fingerprinting.
@@ -147,3 +232,6 @@ app.MapControllerRoute(
     .WithStaticAssets();
 
 app.Run();
+
+// Exposed so WebApplicationFactory-based integration tests can boot the real pipeline.
+public partial class Program;

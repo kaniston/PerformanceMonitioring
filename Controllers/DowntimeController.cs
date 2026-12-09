@@ -68,12 +68,10 @@ public class DowntimeController : Controller
             return View(model);
         }
 
-        _logger.LogInformation("Downtime entry accepted through the demonstration store.");
+        _logger.LogInformation("Downtime record created.");
 
         TempData["SuccessMessage"] = result.Message;
-        TempData["InfoMessage"] =
-            "This downtime record is held in the in-memory demonstration store and will be lost when the application restarts.";
-        return RedirectToAction(nameof(Create));
+        return RedirectToAction(nameof(Index));
     }
 
     private async Task<IReadOnlyList<DowntimeHistoryItem>> BuildHistoryAsync(

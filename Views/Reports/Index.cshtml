@@ -156,7 +156,7 @@ else
 
         <div class="source-strip report-source">
             <span class="source-strip-badge source-strip-badge--sample @(Model.IncludesSampleData ? "" : "is-hidden")">Includes sample data</span>
-            <span class="source-strip-badge source-strip-badge--entered @(Model.IncludesEnteredRecords ? "" : "is-hidden")">Includes session records</span>
+            <span class="source-strip-badge source-strip-badge--entered @(Model.IncludesEnteredRecords ? "" : "is-hidden")">Includes entered records</span>
             <span>@Model.DataSourceNote</span>
         </div>
 
@@ -425,7 +425,7 @@ else
         }
 
         <footer class="report-footer">
-            <span>Fictional demonstration data · no database or live machine connection</span>
+            <span>Fictional demonstration data · Neon PostgreSQL · no live machine connection</span>
             <span>Targets and thresholds are editable demonstration values, not official company targets.</span>
         </footer>
     </article>

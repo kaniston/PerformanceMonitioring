@@ -3,10 +3,12 @@ bin/
 obj/
 artifacts/
 TestResults/
+publish/
 
 # IDE and user-specific files
 .vs/
-.vscode/
+.vscode/*
+!.vscode/mcp.json
 .idea/
 *.user
 *.suo
@@ -24,4 +26,8 @@ TestResults/
 Thumbs.db
 
 # Local environment overrides
+.env
+.env.local
 appsettings.Local.json
+.neon
+node_modules/

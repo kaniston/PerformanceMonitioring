@@ -1,0 +1,339 @@
+@model PerformanceMonitoring.Models.SettingsPageViewModel
+@{
+    ViewData["Title"] = "Settings";
+    ViewData["BreadcrumbTitle"] = "Settings";
+    ViewData["ActiveNav"] = "settings";
+}
+
+<div class="container-fluid py-3">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <div>
+            <h2 class="mb-0">Settings</h2>
+            <p class="text-muted mb-0">Manage plant, performance, alert, and system settings. Changes are held in memory for this session only.</p>
+        </div>
+        <form asp-action="ResetSettings" method="post" class="d-inline" onsubmit="return confirm('Reset all settings to their configuration defaults for this session?');">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-danger btn-sm">Reset to defaults</button>
+        </form>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string success && !string.IsNullOrWhiteSpace(success))
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @success
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] is string error && !string.IsNullOrWhiteSpace(error))
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @error
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <ul class="nav nav-tabs mb-3 flex-wrap" id="settingsTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(Model.ActiveSection == "plant" ? "active" : "")" id="plant-tab" data-bs-toggle="tab" data-bs-target="#plant" type="button" role="tab">Company &amp; Plant</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(Model.ActiveSection == "production" ? "active" : "")" id="production-tab" data-bs-toggle="tab" data-bs-target="#production" type="button" role="tab">Production</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(Model.ActiveSection == "oee" ? "active" : "")" id="oee-tab" data-bs-toggle="tab" data-bs-target="#oee" type="button" role="tab">OEE &amp; Targets</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(Model.ActiveSection == "alerts" ? "active" : "")" id="alerts-tab" data-bs-toggle="tab" data-bs-target="#alerts" type="button" role="tab">Alerts</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link @(Model.ActiveSection == "appearance" ? "active" : "")" id="appearance-tab" data-bs-toggle="tab" data-bs-target="#appearance" type="button" role="tab">Appearance</button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="settingsTabContent">
+        <!-- Company & Plant -->
+        <div class="tab-pane fade @(Model.ActiveSection == "plant" ? "show active" : "")" id="plant" role="tabpanel">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form asp-action="SavePlant" method="post" class="settings-form">
+                        @Html.AntiForgeryToken()
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" asp-for="Plant.PlantName">Plant name</label>
+                                <input class="form-control" asp-for="Plant.PlantName" name="PlantName" value="@Model.Plant.PlantName" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" asp-for="Plant.PlantSubtitle">Plant subtitle</label>
+                                <input class="form-control" name="PlantSubtitle" value="@Model.Plant.PlantSubtitle" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Selected shift</label>
+                                <input class="form-control" name="ShiftName" value="@Model.Plant.ShiftName" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Shift start hour (0-23)</label>
+                                <input type="number" min="0" max="23" class="form-control" name="ShiftStartHour" value="@Model.Plant.ShiftStartHour" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Shift duration (hours)</label>
+                                <input type="number" min="1" max="24" class="form-control" name="ShiftDurationHours" value="@Model.Plant.ShiftDurationHours" />
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label">Data source label</label>
+                                <input class="form-control" name="DataSourceLabel" value="@Model.Plant.DataSourceLabel" />
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="IsSampleData" value="true" @(Model.Plant.IsSampleData ? "checked" : "") id="isSample" />
+                                    <label class="form-check-label" for="isSample">Sample data mode</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">Save changes</button>
+                            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Production -->
+        <div class="tab-pane fade @(Model.ActiveSection == "production" ? "show active" : "")" id="production" role="tabpanel">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <p class="text-muted">Production planning target (units per machine per shift). Other production settings are managed on the Production Data page.</p>
+                    <form asp-action="SaveOee" method="post" class="settings-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="TargetOeePercent" value="@Model.Oee.TargetOeePercent" />
+                        <input type="hidden" name="WarningOeePercent" value="@Model.Oee.WarningOeePercent" />
+                        <input type="hidden" name="AvailabilityTargetPercent" value="@Model.Oee.AvailabilityTargetPercent" />
+                        <input type="hidden" name="AvailabilityWarningPercent" value="@Model.Oee.AvailabilityWarningPercent" />
+                        <input type="hidden" name="PerformanceTargetPercent" value="@Model.Oee.PerformanceTargetPercent" />
+                        <input type="hidden" name="PerformanceWarningPercent" value="@Model.Oee.PerformanceWarningPercent" />
+                        <input type="hidden" name="QualityTargetPercent" value="@Model.Oee.QualityTargetPercent" />
+                        <input type="hidden" name="QualityWarningPercent" value="@Model.Oee.QualityWarningPercent" />
+                        <input type="hidden" name="ScrapWarningPercent" value="@Model.Oee.ScrapWarningPercent" />
+                        <input type="hidden" name="ScrapCriticalPercent" value="@Model.Oee.ScrapCriticalPercent" />
+                        <input type="hidden" name="DowntimeWarningPercent" value="@Model.Oee.DowntimeWarningPercent" />
+                        <input type="hidden" name="DowntimeCriticalPercent" value="@Model.Oee.DowntimeCriticalPercent" />
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Production target (units / machine / shift)</label>
+                                <input type="number" min="1" class="form-control" name="ProductionTargetUnitsPerMachineShift" value="@Model.Oee.ProductionTargetUnitsPerMachineShift" />
+                            </div>
+                        </div>
+                        <div class="mt-3 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">Save changes</button>
+                            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- OEE & Targets -->
+        <div class="tab-pane fade @(Model.ActiveSection == "oee" ? "show active" : "")" id="oee" role="tabpanel">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form asp-action="SaveOee" method="post" class="settings-form">
+                        @Html.AntiForgeryToken()
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label">OEE target %</label>
+                                <input type="number" step="0.1" class="form-control" name="TargetOeePercent" value="@Model.Oee.TargetOeePercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">OEE warning %</label>
+                                <input type="number" step="0.1" class="form-control" name="WarningOeePercent" value="@Model.Oee.WarningOeePercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Availability target %</label>
+                                <input type="number" step="0.1" class="form-control" name="AvailabilityTargetPercent" value="@Model.Oee.AvailabilityTargetPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Availability warning %</label>
+                                <input type="number" step="0.1" class="form-control" name="AvailabilityWarningPercent" value="@Model.Oee.AvailabilityWarningPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Performance target %</label>
+                                <input type="number" step="0.1" class="form-control" name="PerformanceTargetPercent" value="@Model.Oee.PerformanceTargetPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Performance warning %</label>
+                                <input type="number" step="0.1" class="form-control" name="PerformanceWarningPercent" value="@Model.Oee.PerformanceWarningPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Quality target %</label>
+                                <input type="number" step="0.1" class="form-control" name="QualityTargetPercent" value="@Model.Oee.QualityTargetPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Quality warning %</label>
+                                <input type="number" step="0.1" class="form-control" name="QualityWarningPercent" value="@Model.Oee.QualityWarningPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Scrap warning %</label>
+                                <input type="number" step="0.1" class="form-control" name="ScrapWarningPercent" value="@Model.Oee.ScrapWarningPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Scrap critical %</label>
+                                <input type="number" step="0.1" class="form-control" name="ScrapCriticalPercent" value="@Model.Oee.ScrapCriticalPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Downtime warning %</label>
+                                <input type="number" step="0.1" class="form-control" name="DowntimeWarningPercent" value="@Model.Oee.DowntimeWarningPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Downtime critical %</label>
+                                <input type="number" step="0.1" class="form-control" name="DowntimeCriticalPercent" value="@Model.Oee.DowntimeCriticalPercent" />
+                            </div>
+                        </div>
+                        <div class="mt-3 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">Save changes</button>
+                            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alerts -->
+        <div class="tab-pane fade @(Model.ActiveSection == "alerts" ? "show active" : "")" id="alerts" role="tabpanel">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form asp-action="SaveAlerts" method="post" class="settings-form">
+                        @Html.AntiForgeryToken()
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="AlertsEnabled" value="true" @(Model.Alerts.AlertsEnabled ? "checked" : "") id="alertsEnabled" />
+                                    <label class="form-check-label" for="alertsEnabled">Alerts enabled</label>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">OEE warning %</label>
+                                <input type="number" step="0.1" class="form-control" name="OeeWarningPercent" value="@Model.Alerts.OeeWarningPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">OEE critical %</label>
+                                <input type="number" step="0.1" class="form-control" name="OeeCriticalPercent" value="@Model.Alerts.OeeCriticalPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Availability warning %</label>
+                                <input type="number" step="0.1" class="form-control" name="AvailabilityWarningPercent" value="@Model.Alerts.AvailabilityWarningPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Availability critical %</label>
+                                <input type="number" step="0.1" class="form-control" name="AvailabilityCriticalPercent" value="@Model.Alerts.AvailabilityCriticalPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Performance warning %</label>
+                                <input type="number" step="0.1" class="form-control" name="PerformanceWarningPercent" value="@Model.Alerts.PerformanceWarningPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Performance critical %</label>
+                                <input type="number" step="0.1" class="form-control" name="PerformanceCriticalPercent" value="@Model.Alerts.PerformanceCriticalPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Quality warning %</label>
+                                <input type="number" step="0.1" class="form-control" name="QualityWarningPercent" value="@Model.Alerts.QualityWarningPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Quality critical %</label>
+                                <input type="number" step="0.1" class="form-control" name="QualityCriticalPercent" value="@Model.Alerts.QualityCriticalPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Downtime warning (min)</label>
+                                <input type="number" class="form-control" name="DowntimeWarningMinutes" value="@Model.Alerts.DowntimeWarningMinutes" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Downtime critical (min)</label>
+                                <input type="number" class="form-control" name="DowntimeCriticalMinutes" value="@Model.Alerts.DowntimeCriticalMinutes" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Rejection warning %</label>
+                                <input type="number" step="0.1" class="form-control" name="RejectionWarningPercent" value="@Model.Alerts.RejectionWarningPercent" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Rejection critical %</label>
+                                <input type="number" step="0.1" class="form-control" name="RejectionCriticalPercent" value="@Model.Alerts.RejectionCriticalPercent" />
+                            </div>
+                        </div>
+                        <div class="mt-3 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">Save changes</button>
+                            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Appearance -->
+        <div class="tab-pane fade @(Model.ActiveSection == "appearance" ? "show active" : "")" id="appearance" role="tabpanel">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Theme</label>
+                        <select class="form-select" id="themeSelect" style="max-width: 240px;">
+                            <option value="light">Light</option>
+                            <option value="dark">Dark</option>
+                        </select>
+                        <div class="form-text">Stored in your browser. Applies on next page load.</div>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="compactMode" />
+                        <label class="form-check-label" for="compactMode">Compact spacing</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const forms = document.querySelectorAll('.settings-form');
+            let dirty = false;
+            forms.forEach(f => {
+                f.addEventListener('change', () => { dirty = true; });
+                f.addEventListener('submit', () => { dirty = false; });
+            });
+            window.addEventListener('beforeunload', (e) => {
+                if (dirty) {
+                    e.preventDefault();
+                    e.returnValue = '';
+                }
+            });
+
+            const themeSelect = document.getElementById('themeSelect');
+            if (themeSelect) {
+                const saved = localStorage.getItem('oee-theme') || 'light';
+                themeSelect.value = saved;
+                // Apply saved theme immediately
+                applyTheme(saved);
+                themeSelect.addEventListener('change', () => {
+                    localStorage.setItem('oee-theme', themeSelect.value);
+                    applyTheme(themeSelect.value);
+                });
+            }
+
+            function applyTheme(theme) {
+                if (theme === 'dark') {
+                    document.body.classList.add('theme-dark');
+                    document.body.classList.remove('theme-light');
+                } else {
+                    document.body.classList.add('theme-light');
+                    document.body.classList.remove('theme-dark');
+                }
+            }
+            const compact = document.getElementById('compactMode');
+            if (compact) {
+                compact.checked = localStorage.getItem('oee-compact') === 'true';
+                compact.addEventListener('change', () => {
+                    localStorage.setItem('oee-compact', compact.checked);
+                });
+            }
+        })();
+    </script>
+}

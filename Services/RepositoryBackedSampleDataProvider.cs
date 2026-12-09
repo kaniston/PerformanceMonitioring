@@ -137,7 +137,7 @@ public sealed class RepositoryBackedSampleDataProvider : ISampleDataProvider
             DowntimeRecords = downtime,
             ShiftStart = shiftStart,
             ShiftEnd = shiftEnd,
-            DataSourceLabel = "In-memory demonstration records (session only)",
+            DataSourceLabel = "Entered records (Neon PostgreSQL)",
             UsesEnteredRecords = true
         };
     }

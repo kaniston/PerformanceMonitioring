@@ -40,7 +40,7 @@
 }
 
 .section-note a:hover {
-  color: var(--blue-dark);
+  color: var(--deep-teal-hover);
   text-decoration: underline;
 }
 
@@ -84,8 +84,8 @@
 }
 
 .dashboard-shift-table tbody tr.is-selected {
-  background: #f2f8ff;
-  box-shadow: inset 3px 0 0 var(--blue);
+  background: rgba(var(--soft-stone-muted), 0.14);
+  box-shadow: inset 3px 0 0 var(--deep-teal);
 }
 
 .alert-dashboard-panel {
@@ -133,7 +133,7 @@
 }
 
 .alert-feed-dot--info {
-  background: #06b6d4;
+  background: var(--deep-teal);
 }
 
 .alert-feed-copy {
@@ -162,7 +162,7 @@
 }
 
 .alert-feed-head a:hover {
-  color: var(--blue-dark);
+  color: var(--deep-teal-hover);
   text-decoration: underline;
 }
 
@@ -264,9 +264,9 @@
 }
 
 .source-strip-badge--entered {
-  border-color: #bfdbfe;
-  background: #eff6ff;
-  color: #1d4ed8;
+  border-color: var(--soft-stone-muted);
+  background: var(--teal-accent);
+  color: var(--deep-teal-hover);
 }
 
 .source-strip-badge.is-hidden {
@@ -460,7 +460,7 @@
 }
 
 .loss-summary-card--recorded {
-  border-left: 3px solid #2563eb;
+  border-left: 3px solid var(--deep-teal);
 }
 
 .loss-summary-card--estimated {
@@ -525,9 +525,9 @@
 }
 
 .loss-source-tag--recorded {
-  border: 1px solid #bfdbfe;
-  background: #eff6ff;
-  color: #1d4ed8;
+  border: 1px solid var(--soft-stone-muted);
+  background: var(--teal-accent);
+  color: var(--deep-teal-hover);
 }
 
 .loss-source-tag--estimated {
@@ -599,7 +599,7 @@
 }
 
 .alert-stat--info {
-  border-left: 3px solid #06b6d4;
+  border-left: 3px solid var(--deep-teal);
 }
 
 .alert-tools-grid {
@@ -726,9 +726,9 @@
 }
 
 .pagination-link:hover {
-  border-color: #c7d7e6;
-  background: var(--surface-soft);
-  color: var(--blue-dark);
+  border-color: var(--soft-stone-muted);
+  background: var(--teal-accent);
+  color: var(--deep-teal-hover);
 }
 
 .pagination-status {

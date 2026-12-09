@@ -32,7 +32,7 @@ public sealed class RepositoryBackedSampleDataProviderTests
         var dataset = provider.GetSampleDataset("Shift A", ProductionDate);
 
         Assert.True(dataset.UsesEnteredRecords);
-        Assert.Equal("In-memory demonstration records (session only)", dataset.DataSourceLabel);
+        Assert.Equal("Entered records (Neon PostgreSQL)", dataset.DataSourceLabel);
         var machine = Assert.Single(dataset.Machines);
         Assert.Equal("asm-01", machine.Id);
         var record = Assert.Single(dataset.ProductionRecords);
@@ -82,7 +82,7 @@ public sealed class RepositoryBackedSampleDataProviderTests
 
         Assert.True(dashboard.UsesEnteredRecords);
         Assert.False(dashboard.IsSampleData);
-        Assert.Equal("In-memory demonstration records (session only)", dashboard.DataSourceLabel);
+        Assert.Equal("Entered records (Neon PostgreSQL)", dashboard.DataSourceLabel);
 
         var machine = Assert.Single(dashboard.Machines);
         Assert.Equal(480, machine.Metrics.PlannedProductionMinutes);

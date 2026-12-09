@@ -118,7 +118,7 @@ public sealed class ReportCsvService : IReportCsvService
                 NumberCell(row.Metrics.OeePercent),
                 IntegerCell(row.Metrics.DowntimeMinutes),
                 TextCell(row.LossContributors),
-                TextCell(row.IncludesEnteredRecords ? "Session records" : "Sample data")));
+                TextCell(row.IncludesEnteredRecords ? "Entered records" : "Sample data")));
         }
 
         return csv.ToString();
@@ -145,7 +145,7 @@ public sealed class ReportCsvService : IReportCsvService
                 NumberCell(row.Metrics.QualityPercent),
                 NumberCell(row.Metrics.OeePercent),
                 IntegerCell(row.Metrics.DowntimeMinutes),
-                TextCell(row.IncludesEnteredRecords ? "Session records" : "Sample data")));
+                TextCell(row.IncludesEnteredRecords ? "Entered records" : "Sample data")));
         }
 
         return csv.ToString();

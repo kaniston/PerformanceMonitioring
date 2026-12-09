@@ -5,13 +5,13 @@
    -------------------------------------------------------------------------- */
 
 .sample-badge--entered {
-  border-color: #bfdbfe;
-  background: #eff6ff;
-  color: #1d4ed8;
+  border-color: var(--soft-stone-muted);
+  background: var(--teal-accent);
+  color: var(--deep-teal-hover);
 }
 
 .sample-badge--entered .sample-badge-dot {
-  background: #2563eb;
+  background: var(--deep-teal);
 }
 
 .sample-badge--active {
@@ -137,14 +137,14 @@
 }
 
 .shift-option input:focus-visible + span {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--deep-teal);
   outline-offset: 1px;
 }
 
 .shift-option input:checked + span {
-  border-color: #1d4ed8;
-  background: linear-gradient(135deg, #2f6fed, #1d4ed8);
-  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.24);
+  border-color: var(--deep-teal);
+  background: linear-gradient(135deg, var(--deep-teal) 0%, var(--deep-teal-hover) 100%);
+  box-shadow: 0 4px 10px rgba(15, 118, 110, 0.24);
   color: #fff;
 }
 
@@ -180,10 +180,10 @@
   gap: 6px;
   min-height: 36px;
   padding: 0 14px;
-  border: 1px solid #1d4ed8;
+  border: 1px solid var(--deep-teal);
   border-radius: 8px;
-  background: linear-gradient(135deg, #2f6fed, #1d4ed8);
-  box-shadow: 0 5px 12px rgba(37, 99, 235, 0.2);
+  background: linear-gradient(135deg, var(--deep-teal) 0%, var(--deep-teal-hover) 100%);
+  box-shadow: 0 5px 12px rgba(15, 118, 110, 0.2);
   color: #fff;
   font-size: 10.5px;
   font-weight: 620;
@@ -350,7 +350,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #06b6d4, #2563eb);
+  background: linear-gradient(135deg, var(--deep-teal), var(--deep-teal-hover));
 }
 
 .aside-links {
@@ -379,7 +379,7 @@
 }
 
 .aside-links a:hover {
-  color: var(--blue-dark);
+  color: var(--deep-teal-hover);
 }
 
 /* Forms ------------------------------------------------------------------- */
@@ -467,8 +467,8 @@
 }
 
 .management-form .form-check-input:checked {
-  border-color: var(--blue-dark);
-  background-color: var(--blue);
+  border-color: var(--deep-teal);
+  background-color: var(--deep-teal-hover);
 }
 
 .form-field--switch {
@@ -659,7 +659,7 @@
 }
 
 .row-action:hover {
-  color: var(--blue-dark);
+  color: var(--deep-teal-hover);
   text-decoration: underline;
 }
 
@@ -778,7 +778,7 @@
 }
 
 .panel-link:hover {
-  color: var(--blue-dark);
+  color: var(--deep-teal-hover);
   text-decoration: underline;
 }
 

@@ -6,9 +6,10 @@ using PerformanceMonitoring.Services.Validation;
 namespace PerformanceMonitoring.Services;
 
 /// <summary>
-/// Validates downtime events, calculates overnight-aware durations and stores
-/// them in the in-memory demonstration store. Overlapping events for the same
-/// machine/date/shift are rejected so downtime is not double-counted.
+/// Validates downtime events, calculates overnight-aware durations and stores them
+/// through the repository abstraction (Neon PostgreSQL in the running application).
+/// Overlapping events for the same machine/date/shift are rejected so downtime is not
+/// double-counted.
 /// </summary>
 public sealed class DowntimeService : IDowntimeService
 {
@@ -90,14 +91,15 @@ public sealed class DowntimeService : IDowntimeService
         await _downtimeRepository.AddAsync(record, cancellationToken);
 
         _logger.LogInformation(
-            "Created demonstration downtime record for machine {MachineCode}, {ProductionDate}, shift {ShiftId}, category {Category}.",
+            "Created downtime record {RecordId} for machine {MachineCode}, {ProductionDate}, shift {ShiftId}, category {Category}.",
+            record.Id,
             machine.MachineCode,
             record.ProductionDate,
             record.ShiftId,
             record.Category);
 
         return ServiceResult.Success(
-            $"Downtime record saved to the in-memory demonstration store ({durationMinutes} min).");
+            $"Downtime record saved ({durationMinutes} min). It is stored in Neon PostgreSQL.");
     }
 
     public Task<IReadOnlyList<DowntimeRecord>> GetRecentAsync(

@@ -1,0 +1,99 @@
+@model ProductionEntryViewModel
+@{
+    ViewData["Title"] = "Edit Production Record";
+    ViewData["BreadcrumbTitle"] = "Edit Production Record";
+    ViewData["ActiveNav"] = "production";
+}
+
+<header class="page-heading">
+    <div class="page-heading-main">
+        <div class="eyebrow">
+            <span class="eyebrow-rule" aria-hidden="true"></span>
+            Production data management
+        </div>
+        <div class="page-title-row">
+            <h1>Edit production record</h1>
+            <span class="sample-badge sample-badge--entered">
+                <span class="sample-badge-dot" aria-hidden="true"></span>
+                Neon PostgreSQL
+            </span>
+        </div>
+        <p class="page-subtitle">
+            Correct a persisted production record. The machine, date and shift combination must stay unique.
+        </p>
+        <div class="page-meta">
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-database"></use></svg>
+                <span>Persisted in Neon PostgreSQL</span>
+            </span>
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-shield-check"></use></svg>
+                <span>Server-side validation</span>
+            </span>
+        </div>
+    </div>
+    <div class="page-heading-actions">
+        <a class="btn-app-secondary" asp-controller="Production" asp-action="Index">
+            <svg class="icon" aria-hidden="true"><use href="#icon-report"></use></svg>
+            Back to history
+        </a>
+    </div>
+</header>
+
+<partial name="_FlashMessages" />
+
+<div class="management-grid">
+    <section class="panel-card form-panel" aria-labelledby="production-edit-title">
+        <div class="panel-heading">
+            <div>
+                <h2 id="production-edit-title">Record details</h2>
+                <p>Changes are validated on the server before the stored record is replaced.</p>
+            </div>
+            <span class="panel-chip panel-chip--muted">One record per machine / date / shift</span>
+        </div>
+
+        <form asp-controller="Production" asp-action="Edit" asp-route-id="@Model.Id" method="post"
+              class="management-form" data-production-form>
+            <input asp-for="Id" type="hidden" />
+            <partial name="_FormFields" />
+
+            <div class="form-actions">
+                <button type="submit" class="btn-app-primary">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
+                    Save changes
+                </button>
+                <a class="form-link" asp-controller="Production" asp-action="Index">Cancel</a>
+            </div>
+        </form>
+    </section>
+
+    <aside class="management-aside">
+        <section class="panel-card aside-card">
+            <span class="aside-icon" aria-hidden="true">
+                <svg class="icon"><use href="#icon-shield-check"></use></svg>
+            </span>
+            <h2>Validation rules</h2>
+            <ul class="check-list">
+                <li>Machine and shift must exist and be active.</li>
+                <li>Production date cannot be in the future.</li>
+                <li>Operating time cannot exceed planned time.</li>
+                <li>Good plus rejected must equal total production.</li>
+                <li>Another record cannot occupy the same machine / date / shift.</li>
+            </ul>
+        </section>
+
+        <section class="panel-card aside-card aside-card--quiet">
+            <h2>Related screens</h2>
+            <div class="aside-links">
+                <a asp-controller="Production" asp-action="Index">Production history</a>
+                <a asp-controller="Production" asp-action="Create">Record new production</a>
+                <a asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+            </div>
+        </section>
+    </aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/management.js" asp-append-version="true"></script>
+}

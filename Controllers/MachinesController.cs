@@ -33,20 +33,16 @@ public class MachinesController : Controller
 
         foreach (var machine in machines)
         {
-            var production = await _machineService.GetProductionRecordsAsync(
+            // Count in the database instead of loading every history row for the list.
+            var (productionCount, downtimeCount) = await _machineService.GetRecordCountsAsync(
                 machine.Id,
-                int.MaxValue,
-                cancellationToken);
-            var downtime = await _machineService.GetDowntimeRecordsAsync(
-                machine.Id,
-                int.MaxValue,
                 cancellationToken);
 
             items.Add(new MachineListItem
             {
                 Machine = machine,
-                ProductionRecordCount = production.Count,
-                DowntimeRecordCount = downtime.Count,
+                ProductionRecordCount = productionCount,
+                DowntimeRecordCount = downtimeCount,
                 IsSeeded = DemoMasterData.IsSeedMachine(machine.Id)
             });
         }
@@ -104,10 +100,8 @@ public class MachinesController : Controller
             return View(model);
         }
 
-        _logger.LogInformation("Machine created through the demonstration store.");
+        _logger.LogInformation("Machine master data created.");
         TempData["SuccessMessage"] = result.Message;
-        TempData["InfoMessage"] =
-            "Machine master data is held in the in-memory demonstration store and is not persistent.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -144,10 +138,8 @@ public class MachinesController : Controller
             return View(model);
         }
 
-        _logger.LogInformation("Machine {MachineId} updated through the demonstration store.", id);
+        _logger.LogInformation("Machine {MachineId} master data updated.", id);
         TempData["SuccessMessage"] = result.Message;
-        TempData["InfoMessage"] =
-            "Machine master data is held in the in-memory demonstration store and is not persistent.";
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -195,7 +187,7 @@ public class MachinesController : Controller
         return View("Error", new ErrorViewModel
         {
             RequestId = HttpContext.TraceIdentifier,
-            Message = $"Machine '{id}' could not be found in the demonstration store."
+            Message = $"Machine '{id}' could not be found."
         });
     }
 

@@ -48,6 +48,12 @@ public sealed class InMemoryProductionRecordRepository : IProductionRecordReposi
         return Task.FromResult<IReadOnlyList<ProductionRecord>>(records);
     }
 
+    public Task<ProductionRecord?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_store.FindProductionRecord(id));
+    }
+
     public Task AddAsync(ProductionRecord record, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -55,14 +61,22 @@ public sealed class InMemoryProductionRecordRepository : IProductionRecordReposi
         return Task.CompletedTask;
     }
 
+    public Task<bool> UpdateAsync(ProductionRecord record, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_store.ReplaceProductionRecord(record));
+    }
+
     public Task<bool> ExistsAsync(
         string machineId,
         DateOnly productionDate,
         string shiftId,
+        string? excludeRecordId = null,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(_store.ProductionRecordExists(machineId, productionDate, shiftId));
+        return Task.FromResult(
+            _store.ProductionRecordExists(machineId, productionDate, shiftId, excludeRecordId));
     }
 
     public Task<int> CountForMachineAsync(string machineId, CancellationToken cancellationToken = default)

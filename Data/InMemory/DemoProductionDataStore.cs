@@ -4,10 +4,10 @@ using PerformanceMonitoring.Models;
 namespace PerformanceMonitoring.Data.InMemory;
 
 /// <summary>
-/// Process-local demonstration data store. It behaves like a small repository-backed
-/// database for this build but is deliberately not persistent: records are lost when
-/// the application restarts. The public surface mirrors the operations a future
-/// Entity Framework Core or Dapper repository will provide.
+/// Process-local data store used by the automated tests and by the deterministic
+/// sample provider. The running application persists real records through the Neon
+/// repositories; this store is never registered in <c>Program.cs</c> and its contents
+/// are lost when the process exits.
 /// </summary>
 public sealed class DemoProductionDataStore
 {
@@ -156,11 +156,41 @@ public sealed class DemoProductionDataStore
         }
     }
 
-    public bool ProductionRecordExists(string machineId, DateOnly productionDate, string shiftId)
+    public ProductionRecord? FindProductionRecord(string id)
+    {
+        lock (_sync)
+        {
+            return _productionRecords.FirstOrDefault(record =>
+                string.Equals(record.Id, id, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    public bool ReplaceProductionRecord(ProductionRecord record)
+    {
+        lock (_sync)
+        {
+            var index = _productionRecords.FindIndex(existing =>
+                string.Equals(existing.Id, record.Id, StringComparison.OrdinalIgnoreCase));
+            if (index < 0)
+            {
+                return false;
+            }
+
+            _productionRecords[index] = record;
+            return true;
+        }
+    }
+
+    public bool ProductionRecordExists(
+        string machineId,
+        DateOnly productionDate,
+        string shiftId,
+        string? excludeRecordId = null)
     {
         lock (_sync)
         {
             return _productionRecords.Any(record =>
+                !string.Equals(record.Id, excludeRecordId, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(record.MachineId, machineId, StringComparison.OrdinalIgnoreCase) &&
                 record.ProductionDate == productionDate &&
                 string.Equals(record.ShiftId, shiftId, StringComparison.OrdinalIgnoreCase));

@@ -15,11 +15,16 @@ namespace PerformanceMonitoring.Controllers;
 public class DashboardController : Controller
 {
     private readonly IOEEService _oeeService;
+    private readonly IReportCsvService _csvService;
     private readonly ILogger<DashboardController> _logger;
 
-    public DashboardController(IOEEService oeeService, ILogger<DashboardController> logger)
+    public DashboardController(
+        IOEEService oeeService,
+        IReportCsvService csvService,
+        ILogger<DashboardController> logger)
     {
         _oeeService = oeeService;
+        _csvService = csvService;
         _logger = logger;
     }
 
@@ -141,7 +146,7 @@ public class DashboardController : Controller
                 fileName);
 
             return File(
-                Encoding.UTF8.GetBytes(csv.ToString()),
+                _csvService.ToUtf8Bytes(csv.ToString()),
                 "text/csv; charset=utf-8",
                 fileName);
         }
@@ -162,23 +167,22 @@ public class DashboardController : Controller
         }
     }
 
+    /// <summary>
+    /// Formats one cell for CSV. Text values go through the shared sanitiser so a
+    /// machine name or department beginning with a spreadsheet control character
+    /// cannot execute as a formula when the export is opened in Excel.
+    /// </summary>
     private static string Csv(object? value)
     {
-        var text = value switch
+        return value switch
         {
-            null => "",
+            null => string.Empty,
             double number => number.ToString("0.##", CultureInfo.InvariantCulture),
-            IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
-            _ => value.ToString() ?? ""
+            int integer => integer.ToString(CultureInfo.InvariantCulture),
+            string text => ReportCsvService.TextCell(text),
+            IFormattable formattable => ReportCsvService.TextCell(
+                formattable.ToString(null, CultureInfo.InvariantCulture)),
+            _ => ReportCsvService.TextCell(value.ToString())
         };
-
-        if (text.Contains('"'))
-        {
-            text = text.Replace("\"", "\"\"", StringComparison.Ordinal);
-        }
-
-        return text.IndexOfAny([',', '"', '\r', '\n']) >= 0
-            ? $"\"{text}\""
-            : text;
     }
 }

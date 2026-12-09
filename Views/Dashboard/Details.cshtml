@@ -26,9 +26,9 @@
             <h1>@machine.Name</h1>
             @if (Model.UsesEnteredRecords)
             {
-                <span class="sample-badge sample-badge--entered">
+                <span class="sample-badge sample-badge--entered" title="Calculated from entered records stored in Neon PostgreSQL">
                     <span class="sample-badge-dot" aria-hidden="true"></span>
-                    Session records
+                    Entered records
                 </span>
             }
             else if (Model.IsSampleData)
@@ -77,6 +77,15 @@
         </a>
     </div>
 </header>
+
+@if (metrics.WasPerformanceCapped)
+{
+    <div class="alert alert-warning flash-message" role="status">
+        <strong>Data quality flag:</strong>
+        reported output for this asset implies a performance above 100%. Performance is displayed capped at 100%;
+        review the ideal cycle time and production counts for this date and shift.
+    </div>
+}
 
 <div class="section-heading">
     <div class="section-heading-copy">

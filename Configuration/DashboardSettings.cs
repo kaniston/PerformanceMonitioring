@@ -12,7 +12,7 @@ public sealed class DashboardSettings
     public string PlantName { get; set; } = "Demo Plant 01";
 
     /// <summary>A short description shown in navigation and supporting text.</summary>
-    public string PlantSubtitle { get; set; } = "Fictional automotive facility";
+    public string PlantSubtitle { get; set; } = "Automotive Manufacturing Facility";
 
     /// <summary>The name of the currently selected shift.</summary>
     public string ShiftName { get; set; } = "Shift A";

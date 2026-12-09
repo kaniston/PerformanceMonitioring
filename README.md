@@ -2,7 +2,7 @@
 
 A server-rendered **ASP.NET Core MVC** prototype for industrial **Overall Equipment Effectiveness (OEE)** monitoring, analytics, loss analysis, alerts and reporting.
 
-The application calculates every KPI on the server from fictional production and downtime records. It does not contain hardcoded dashboard percentages, a database, or a live machine connection.
+The application calculates every KPI on the server from fictional production and downtime records. Machine, shift, production and downtime records use Neon PostgreSQL; sample figures remain fictional and there is no live machine connection.
 
 > **Important:** all plants, machines, production counts, downtime events, targets and alert thresholds in this application are fictional demonstration values. This project is not connected to Hyundai or any other company's systems, machines or production data. Demonstration targets must not be presented as official company targets.
 
@@ -14,7 +14,7 @@ The application calculates every KPI on the server from fictional production and
 - [Application pages](#application-pages)
 - [Technology stack](#technology-stack)
 - [Architecture](#architecture)
-- [Data sources and session rules](#data-sources-and-session-rules)
+- [Data sources and persistence](#data-sources-and-persistence)
 - [OEE formulas](#oee-formulas)
 - [Sample dataset and verified results](#sample-dataset-and-verified-results)
 - [Day 4 analytics and loss analysis](#day-4-analytics-and-loss-analysis)
@@ -28,7 +28,8 @@ The application calculates every KPI on the server from fictional production and
 - [Project structure](#project-structure)
 - [Known limitations](#known-limitations)
 - [Future roadmap](#future-roadmap)
-- [Database integration — pending](#database-integration--pending)
+- [Neon integration](#neon-integration)
+- [Detailed documentation](#detailed-documentation)
 
 ---
 
@@ -38,32 +39,37 @@ The application calculates every KPI on the server from fictional production and
 |---|---|
 | Dashboard, OEE calculations and responsive layout | Complete |
 | Fictional five-machine sample dataset | Complete |
-| Machine master-data management | Complete — session only |
-| Production and downtime entry with validation | Complete — session only |
+| Machine master-data management | Complete — Neon PostgreSQL |
+| Production and downtime entry with validation | Complete — Neon PostgreSQL |
+| Production record editing with uniqueness and validation | Complete — Neon PostgreSQL |
 | Advanced analytics, daily/weekly/monthly trends | Complete |
 | Machine and shift comparisons | Complete |
 | Loss analysis with recorded vs estimated indicators | Complete |
 | Configurable demonstration targets | Complete — session only |
 | Demonstration alert rules, evaluation and acknowledgement | Complete — session only |
 | Five report types, print layout and filtered CSV export | Complete |
-| Automated backend tests | Complete — 106 passing |
-| Database / persistence | Not included — platform not selected |
+| Automated backend and HTTP tests | Complete — 130 passing |
+| Startup configuration validation with secret-free errors | Complete |
+| Baseline HTTP security headers and CSV injection protection | Complete |
+| Neon PostgreSQL persistence | Connected — machines, shifts, production and downtime |
+| Neon Auth | Connected — sign-up/sign-in and protected MVC pages |
 | Live machine connectivity | Not included — deliberately |
-| Authentication / authorization | Not included — future scope |
 | External alert notifications (email, SMS, webhooks) | Not included — deliberately |
 | Durable audit trail | Not included — requires persistent storage |
 
-This build is a **Day 4 prototype**. It does not claim live production monitoring, permanent record keeping, permanent alert history, or a durable audit trail.
+This build is a **Day 4 prototype**. It does not claim live production monitoring, permanent alert history, or a durable audit trail.
 
 ## Application pages
 
 | Route | Purpose |
 |---|---|
 | `/` or `/Dashboard` | Current-shift OEE dashboard, seven-day trend, shift comparison and recent alert feed |
+| `/Account/Login` | Neon Auth sign-in and account creation |
 | `/Dashboard/Details/{id}` | Machine-level OEE, downtime and loss detail for the selected date/shift |
 | `/Machines` | Machine list, create, edit, activate/deactivate and safe delete rules |
-| `/Production` | Production data entry and recent session records |
-| `/Downtime` | Downtime event entry and recent session records |
+| `/Production` | Production data entry and recent persisted records |
+| `/Production/Edit/{id}` | Correct a persisted production record |
+| `/Downtime` | Downtime event entry and recent persisted records |
 | `/Analytics` | Date-range OEE trends, machine/shift comparisons, production analysis, targets and loss analysis |
 | `/Alerts` | Alert evaluation, filters, pagination, acknowledgement and rule configuration |
 | `/Alerts/Details/{id}` | Alert detail and acknowledgement |
@@ -84,10 +90,11 @@ The sidebar exposes the completed modules directly and keeps the prototype statu
 | Icons and branding | Inline SVG sprite and local SVG assets |
 | Configuration | `appsettings.json` bound through the options pattern |
 | Dependency injection | Built-in ASP.NET Core DI |
-| Data access | Repository interfaces with in-memory implementations |
+| Data access | Repository interfaces with Npgsql-backed Neon PostgreSQL implementations |
 | Tests | xUnit 2.9.3 with `Microsoft.NET.Test.Sdk` |
-| Database | None — provider not selected |
-| Frontend build tools | None — no Node.js, npm, React or Angular |
+| Database | Neon PostgreSQL |
+| Authentication | Neon Managed Better Auth |
+| Frontend build tools | npm + esbuild for the Neon Auth browser SDK |
 
 Bootstrap and Chart.js are vendored under `wwwroot/lib/`, so the application does not depend on a CDN at runtime.
 
@@ -113,8 +120,8 @@ Controllers
                                    │
                                    ▼
                          Repository interfaces
-                         InMemory implementations
-                         DemoProductionDataStore
+                         Neon implementations
+                         Neon PostgreSQL
                                    │
                                    ▼
                          Strongly typed view models
@@ -132,7 +139,7 @@ Design decisions:
 - **Range calculations are explicit.** `OeeRangeService` builds one slice per date/shift pair and uses `OeeCalculator.CalculateAggregate` for each aggregate. Daily, weekly and monthly trends are re-aggregated from those inputs.
 - **Recorded and estimated losses stay distinct.** Downtime minutes come from recorded events. Performance loss and the time equivalent of rejected units are labelled as calculated estimates.
 - **Target rules are shared.** Analytics and reports use `TargetComparisonBuilder`, so target achievement cannot drift between modules.
-- **Data access is replaceable.** Controllers depend on service interfaces; services depend on repository interfaces. A database provider can replace the in-memory store without changing formulas or views.
+- **Data access is replaceable.** Controllers depend on service interfaces; services depend on repository interfaces. Npgsql-backed Neon repositories persist data without changing formulas or views.
 - **Charts render server-supplied values.** Chart.js configures presentation only.
 - **Configuration is validated at startup.** Invalid OEE thresholds, alert rules or sample settings stop the application instead of producing misleading ratings.
 - **No background work.** Alert evaluation, report generation and all calculations happen during an explicit request.
@@ -156,15 +163,16 @@ Design decisions:
 5. `OeeTrendBuilder`, `LossAnalysisService` and `TargetComparisonBuilder` build the display models.
 6. Reports reuse the same report model for HTML, print and CSV so exports match the screen.
 
-## Data sources and session rules
+## Data sources and persistence
 
-There is **no database and no selected database provider**. All data lives in process memory.
+Production and downtime entries and machine/shift master data are stored in Neon
+PostgreSQL. Demo targets, alert rules, alerts and acknowledgements remain process-local.
 
 | Source | Behaviour | Persistence |
 |---|---|---|
-| Deterministic sample data | Generated for any date/shift when no session production records exist for that date/shift | Regenerated per request; effectively fixed |
-| Session production and downtime records | Entered through the Production and Downtime pages | Lost on application restart |
-| Machine master-data changes | Created/edited through the Machines pages | Lost on application restart |
+| Deterministic sample data | Generated for any date/shift when no entered production records exist for that date/shift | Regenerated per request; effectively fixed |
+| Production and downtime records | Entered through the Production and Downtime pages | Neon PostgreSQL |
+| Machine master-data changes | Created/edited through the Machines pages | Neon PostgreSQL |
 | Demonstration targets | Edited on the Analytics page | Lost on application restart |
 | Alert rules and alerts | Edited/evaluated on the Alerts page | Lost on application restart |
 | Acknowledgements | Stored on the in-memory alert record | Lost on application restart |
@@ -173,11 +181,11 @@ There is **no database and no selected database provider**. All data lives in pr
 
 For each **date and shift**:
 
-- If at least one session production record exists for that date/shift, the calculation uses **only** session records for that slice.
+- If at least one production record exists for that date/shift, the calculation uses **only** entered records for that slice.
 - If none exist, the calculation uses the deterministic fictional sample dataset.
 - Sample and entered records are **never mixed inside one date/shift calculation**.
 
-This rule applies consistently to the dashboard, analytics, alerts, reports and machine detail pages. A range can contain a mix of session-backed and sample-backed slices; the UI labels that explicitly.
+This rule applies consistently to the dashboard, analytics, alerts, reports and machine detail pages. A range can contain a mix of entered-data and sample-backed slices; the UI labels that explicitly.
 
 ### Shift model
 
@@ -446,7 +454,8 @@ Startup options validation also checks that:
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download) — developed and verified with **10.0.404**.
 - A modern browser.
-- No database, Node.js, npm or external services are required.
+- A Neon project with Postgres and Managed Better Auth enabled.
+- Node.js 20.19+ and npm to bundle the Neon Auth browser SDK.
 
 ### Restore, build and run
 
@@ -454,17 +463,20 @@ From the project directory:
 
 ```powershell
 dotnet restore
-dotnet build
+npm ci
+npm run build
 dotnet run --launch-profile http
 ```
 
-Then open:
+Create an account or sign in when redirected. Then open:
 
 ```text
 http://localhost:5000
 ```
 
-`/Dashboard` is the explicit dashboard route; `/` redirects to it. To run without a launch profile:
+`/Dashboard` is the explicit dashboard route; `/` redirects to it. The Neon CLI keeps
+`DATABASE_URL` and `NEON_AUTH_BASE_URL` in the ignored `.env.local` file for local
+development. Hosted deployments should provide those variables directly. To run without a launch profile:
 
 ```powershell
 dotnet run --urls "http://localhost:5000"
@@ -492,7 +504,18 @@ Passed! - Failed: 0, Passed: 106, Skipped: 0, Total: 106
 
 ## Configuration
 
-Settings live in `appsettings.json` and are bound to strongly typed options at startup.
+Application settings live in `appsettings.json` and are bound to strongly typed options
+at startup. Neon CLI connection settings come from `.env.local` locally or the process
+environment on a host:
+
+| Variable | Use |
+|---|---|
+| `DATABASE_URL` | Neon PostgreSQL connection for Npgsql repositories |
+| `NEON_AUTH_BASE_URL` | Managed Better Auth API used by the same-origin proxy and session checks |
+
+The app loads `.env.local` without overriding already-set process variables. Keep the
+environment file out of source control. Add the exact production HTTPS app origin to
+the production branch's Neon Auth trusted domains before enabling production sign-in.
 
 ### Dashboard settings
 
@@ -503,7 +526,7 @@ Settings live in `appsettings.json` and are bound to strongly typed options at s
 | `DashboardSettings:ShiftName` | Default sample shift label | `Shift A` |
 | `DashboardSettings:ShiftStartHour` | Default shift start hour (0–23) | `6` |
 | `DashboardSettings:ShiftDurationHours` | Shift length (1–24) | `8` |
-| `DashboardSettings:DataSourceLabel` | Data-origin label | `In-memory sample dataset` |
+| `DashboardSettings:DataSourceLabel` | Data-origin label | `Neon PostgreSQL with fictional sample data` |
 | `DashboardSettings:IsSampleData` | Shows sample-data badge | `true` |
 
 The built-in sample provider is defined for an 8-hour shift. Changing the duration requires replacing or extending the sample batches; the provider fails clearly rather than silently producing inconsistent data.
@@ -542,7 +565,7 @@ Alert rules can also be edited for the current session on the Alerts page. Confi
 
 ## Tests and verification
 
-### Automated backend tests — 106 passing
+### Automated tests — 130 passing
 
 The test project at `tests/PerformanceMonitoring.Tests/` covers:
 
@@ -565,7 +588,15 @@ The test project at `tests/PerformanceMonitoring.Tests/` covers:
 - all five report types and filtered report data;
 - filtered CSV contents, invariant formatting and UTF-8 BOM;
 - CSV formula-injection protection;
-- empty report/CSV results.
+- empty report/CSV results;
+- production record editing, slot uniqueness across other records and invalid-edit rejection;
+- machine record counts used by the management list;
+- HTTP-level rendering of the authenticated pages, anonymous redirects to sign-in,
+  health output without connection details, and CSV downloads.
+
+The HTTP-level tests start the real application pipeline with a test-only authentication
+handler, so they read the configured Neon database and require `DATABASE_URL` and
+`NEON_AUTH_BASE_URL` to be available (as for a normal `dotnet run`).
 
 Run them with the command in [Getting started](#getting-started).
 
@@ -576,10 +607,14 @@ Run them with the command in [Getting started](#getting-started).
 | `dotnet clean` | Completed |
 | `dotnet restore` | Succeeded |
 | `dotnet build` | 0 warnings, 0 errors |
-| `dotnet test` | 106 passed, 0 failed |
-| Browser QA | See the verification notes below |
+| `dotnet test tests/PerformanceMonitoring.Tests/PerformanceMonitoring.Tests.csproj` | 130 passed, 0 failed |
+| `dotnet build -c Release` | 0 warnings, 0 errors |
+| `dotnet publish -c Release -o ./publish` | Succeeded, static assets present, no credentials |
+| Route protection and health (published app) | Protected routes redirect; login and `/health/ready` return 200 |
 
-The browser pass covers desktop and mobile rendering, console errors, failed requests, all five report types, CSV downloads, analytics filters, target updates, alert evaluation, duplicate prevention, acknowledgement, rules, print layout, empty states and invalid date ranges.
+Authenticated pages are verified at the HTTP level by the integration tests. Interactive
+browser QA (JavaScript charts, responsive layout, click-through flows) was **not** re-run
+in this finalization pass; see `docs/TESTING_REPORT.md` for the exact gaps.
 
 ## Project structure
 
@@ -665,10 +700,14 @@ PerformanceMonitioring/                 ← workspace folder as provided
 
 ## Known limitations
 
-- **No database or durable persistence.** Session production records, downtime, machine edits, targets, alert rules, alerts and acknowledgements are lost on restart.
-- **No permanent audit trail.** Acknowledgement timestamps are stored only on the in-memory alert. There is no user identity, retention policy or tamper-evident log.
+- **Some demonstration state remains in memory.** Targets, alert rules, alerts and acknowledgements are lost on restart; machine, production and downtime records are durable in Neon PostgreSQL.
+- **No permanent audit trail.** Acknowledgement timestamps are stored only on the in-memory alert. There is no retention policy or tamper-evident log.
 - **No live machine connectivity.** No OPC UA, MQTT, PLC, SCADA or MES integration exists. Sample data is never presented as live telemetry.
-- **No authentication or authorization.** There are no users, roles or protected routes.
+- **No role-based authorization.** Neon Auth protects MVC pages, but all signed-in users currently share the same access.
+- **No database-level unique index on production slots.** The one-record-per-machine/date/shift rule is enforced in the application layer only; see `docs/DATABASE_SCHEMA.md` for the proposed index.
+- **No Content-Security-Policy.** The baseline headers (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) are applied, but a nonce-based CSP is still pending because the chart pages embed inline JSON.
+- **Forwarded headers are configured for Azure App Service.** `UseForwardedHeaders` trusts `X-Forwarded-For`/`X-Forwarded-Proto` with cleared known networks, matching App Service's variable front-end IPs; revisit for other proxies.
+- **Not deployed.** No hosting platform has been confirmed, so no deployment has been performed.
 - **No external notifications.** Alerts do not send email, SMS or webhooks. Evaluation is an explicit user action.
 - **No scheduler or background monitoring.** Dates are not evaluated automatically.
 - **Sample data is deterministic.** It is suitable for demonstration, not historical analysis.
@@ -680,11 +719,9 @@ PerformanceMonitioring/                 ← workspace folder as provided
 
 ### Phase 2 — Data foundation
 
-- Approve the database platform and schema.
-- Implement repositories on the approved provider.
-- Persist machines, production records, downtime events, shifts, targets and alert rules.
-- Add migrations, seed strategy, indexes and retention rules.
-- Add authentication, role-based permissions and a real audit trail.
+- Persist demonstration targets, alert rules and alerts.
+- Add role-based permissions and a durable audit trail.
+- Add retention policies and production-grade database migrations.
 
 ### Phase 3 — Monitoring modules
 
@@ -702,19 +739,34 @@ PerformanceMonitioring/                 ← workspace folder as provided
 - Localization, time-zone handling and multi-plant tenancy.
 - Automated accessibility audits, visual regression tests and load testing.
 
-## Database integration — pending
+## Neon integration
 
-**Database integration is pending company confirmation.** No database engine, schema or data-access library has been selected or approved.
+The Neon CLI configures the `production` branch with PostgreSQL and Managed Better Auth.
+`DATABASE_URL` connects the Npgsql repositories; the app creates its four operational
+tables and indexes on startup and seeds fictional machine/shift master data. `NEON_AUTH_BASE_URL`
+backs the same-origin Auth proxy; the app validates the Managed Better Auth session
+before serving MVC pages. The local sign-in page uses Neon's `@neon/neon-js` SDK.
 
-The current design keeps the replacement path small:
+Local setup uses the ignored `.env.local` pulled by the CLI. Configure the production
+app's exact HTTPS origin in Neon Auth's trusted domains before allowing users to sign
+in there. All authenticated users currently have equal access. Demo targets and
+alert-related state are still in memory, and sample fallback data remains fictional.
 
-1. Confirm the approved database platform and hosting model.
-2. Define the machine, shift, production-record, downtime-record, target, alert-rule and acknowledgement schema.
-3. Implement repositories behind the existing interfaces.
-4. Map database entities to the current domain models, or evolve the models with review.
-5. Add migrations, constraints and indexes for time-range queries.
-6. Replace the in-memory store in DI and remove session-only labels.
-7. Add integration tests against a disposable database.
-8. Add authentication, authorization and durable audit logging before exposing real production data.
+Startup validates `DATABASE_URL` before connecting (presence, URL form, host,
+placeholder host names, database, user and password) and stops with an actionable,
+secret-free message. Process environment variables take precedence over
+`.env.local`, and a connection failure is reported with the target host and the
+configuration source rather than a bare DNS error.
 
-Until those steps are complete, this repository remains a **fictional-data prototype with no database and no live connectivity**.
+## Detailed documentation
+
+| Document | Contents |
+|---|---|
+| [`docs/PROJECT_ARCHITECTURE.md`](docs/PROJECT_ARCHITECTURE.md) | Layers, request flows, DI, auth flow, startup validation, security headers |
+| [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md) | Verified tables, columns, keys, indexes, constraints and the proposed slot index |
+| [`docs/OEE_FORMULAS.md`](docs/OEE_FORMULAS.md) | Formulas, units, aggregation, edge cases, performance-cap behaviour |
+| [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) | Screen-by-screen usage and data-source meanings |
+| [`docs/INSTALLATION_AND_SETUP.md`](docs/INSTALLATION_AND_SETUP.md) | Prerequisites, environment variables, run, tests, troubleshooting |
+| [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md) | Publish output, required server configuration, Azure/IIS/other notes |
+| [`docs/TESTING_REPORT.md`](docs/TESTING_REPORT.md) | Actual commands, results, database verification and unverified gaps |
+| [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) | Scope, security, database and UI limitations |

@@ -17,6 +17,14 @@ public interface IMachineService
 
     Task<ServiceResult> DeleteAsync(string id, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Counts the production and downtime records linked to a machine without loading
+    /// the records themselves. Used by the machine list to avoid N+1 full-table reads.
+    /// </summary>
+    Task<(int ProductionCount, int DowntimeCount)> GetRecordCountsAsync(
+        string machineId,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<ProductionRecord>> GetProductionRecordsAsync(
         string machineId,
         int count = 20,

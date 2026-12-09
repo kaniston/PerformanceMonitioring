@@ -80,27 +80,9 @@
 
 <header class="page-heading">
     <div class="page-heading-main">
-        <div class="eyebrow">
-            <span class="eyebrow-rule" aria-hidden="true"></span>
-            Performance overview
-        </div>
 
         <div class="page-title-row">
             <h1>Industrial Performance Monitoring</h1>
-            @if (Model.UsesEnteredRecords)
-            {
-                <span class="sample-badge sample-badge--entered" title="Calculated from records entered in this session; not live production data">
-                    <span class="sample-badge-dot" aria-hidden="true"></span>
-                    Session records
-                </span>
-            }
-            else if (Model.IsSampleData)
-            {
-                <span class="sample-badge" title="All values are generated from fictional in-memory records">
-                    <span class="sample-badge-dot" aria-hidden="true"></span>
-                    Sample data
-                </span>
-            }
         </div>
 
         <p class="page-subtitle">Production Efficiency &amp; OEE Analytics</p>
@@ -113,10 +95,6 @@
             <span class="meta-chip">
                 <svg class="icon" aria-hidden="true"><use href="#icon-clock"></use></svg>
                 <span>@Model.ShiftName · @Model.ShiftWindow</span>
-            </span>
-            <span class="meta-chip meta-chip--data">
-                <svg class="icon" aria-hidden="true"><use href="#icon-database"></use></svg>
-                <span>@Model.DataSourceLabel</span>
             </span>
             <span class="meta-chip meta-chip--filter">
                 <svg class="icon" aria-hidden="true"><use href="#icon-filter"></use></svg>
@@ -166,14 +144,23 @@
     </div>
 </header>
 
+@if (Model.Overall.WasPerformanceCapped || Model.Machines.Any(machine => machine.Metrics.WasPerformanceCapped))
+{
+    <div class="alert alert-warning flash-message" role="status">
+        <strong>Data quality flag:</strong>
+        reported output implies a performance above 100%, which is not physically possible.
+        Performance is displayed capped at 100% and the affected records are flagged for investigation;
+        check the ideal cycle time and the reported counts before using this figure.
+    </div>
+}
+
 <div class="section-heading">
     <div class="section-heading-copy">
         <h2>Shift performance</h2>
-        <p>Server-calculated OEE from @(Model.UsesEnteredRecords ? "entered session records" : "fictional sample records")</p>
     </div>
     <span class="section-note">
         <svg class="icon" aria-hidden="true"><use href="#icon-target"></use></svg>
-        Demo target OEE <strong>@targetOee%</strong>
+        Target OEE <strong>@targetOee%</strong>
     </span>
 </div>
 
@@ -208,19 +195,7 @@
         <a class="btn-filter-reset" asp-controller="Dashboard" asp-action="Index">Reset</a>
     </div>
 
-    <p class="filter-note">
-        <svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg>
-        <span>
-            @if (Model.UsesEnteredRecords)
-            {
-                <text>Showing only session records for @Model.ShiftName on @Model.ProductionDate.ToString("dd MMM yyyy").</text>
-            }
-            else
-            {
-                <text>Showing deterministic sample data because no entered production record exists for this date and shift.</text>
-            }
-        </span>
-    </p>
+    
 </form>
 
 <div class="kpi-grid kpi-grid--primary">

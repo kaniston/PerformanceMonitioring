@@ -23,12 +23,23 @@ public interface IProductionRecordRepository
         int count,
         CancellationToken cancellationToken = default);
 
+    Task<ProductionRecord?> GetByIdAsync(string id, CancellationToken cancellationToken = default);
+
     Task AddAsync(ProductionRecord record, CancellationToken cancellationToken = default);
 
+    /// <summary>Replaces an existing record. Returns false when the id no longer exists.</summary>
+    Task<bool> UpdateAsync(ProductionRecord record, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reports whether a record already occupies the machine/date/shift slot. When
+    /// editing, pass the record's own id as <paramref name="excludeRecordId"/> so a
+    /// record does not conflict with itself.
+    /// </summary>
     Task<bool> ExistsAsync(
         string machineId,
         DateOnly productionDate,
         string shiftId,
+        string? excludeRecordId = null,
         CancellationToken cancellationToken = default);
 
     Task<int> CountForMachineAsync(string machineId, CancellationToken cancellationToken = default);

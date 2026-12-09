@@ -6,6 +6,9 @@ namespace PerformanceMonitoring.Models;
 /// <summary>Form model for the production data entry screen.</summary>
 public sealed class ProductionEntryViewModel
 {
+    /// <summary>Set only when editing an existing persisted record.</summary>
+    public string? Id { get; set; }
+
     [Required(ErrorMessage = "Select a machine.")]
     [Display(Name = "Machine")]
     public string MachineId { get; set; } = "";
@@ -54,6 +57,21 @@ public sealed class ProductionEntryViewModel
 
     [Display(Name = "Active shifts")]
     public IReadOnlyList<SelectListItem> ShiftOptions { get; set; } = [];
+
+    /// <summary>Populates the form from a persisted record for editing.</summary>
+    public static ProductionEntryViewModel FromRecord(ProductionRecord record) => new()
+    {
+        Id = record.Id,
+        MachineId = record.MachineId,
+        ProductionDate = record.ProductionDate,
+        ShiftId = record.ShiftId,
+        PlannedProductionTimeMinutes = record.PlannedProductionTimeMinutes,
+        OperatingTimeMinutes = record.OperatingTimeMinutes,
+        IdealCycleTimeSeconds = record.IdealCycleTimeSeconds,
+        TotalProductionCount = record.TotalProductionCount,
+        GoodProductionCount = record.GoodProductionCount,
+        RejectedProductionCount = record.RejectedProductionCount
+    };
 
     public ProductionRecordRequest ToRequest() => new()
     {

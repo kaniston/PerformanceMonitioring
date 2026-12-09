@@ -1,0 +1,14 @@
+{
+  "dependencies": {
+    "@neon/config": "^1.14.18",
+    "@neon/env": "^2.1.21",
+    "@neon/neon-js": "^0.10.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "scripts": {
+    "build:auth": "esbuild wwwroot/js/neon-auth-entry.js --bundle --outfile=wwwroot/js/neon-auth.bundle.js --format=iife",
+    "build": "npm run build:auth && dotnet build PerformanceMonitoring.csproj"
+  }
+}

@@ -86,7 +86,7 @@ public sealed class ProductionAlert
     public string StatusLabel => IsAcknowledged ? "Acknowledged" : "Open";
 
     public string DataSourceLabel =>
-        UsesEnteredRecords ? "Session records" : "Sample data";
+        UsesEnteredRecords ? "Entered records" : "Sample data";
 
     public ProductionAlert Acknowledge(DateTimeOffset acknowledgedAt) => new()
     {

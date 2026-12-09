@@ -1,5 +1,5 @@
 ﻿@{
-    ViewData["Title"] = "About this prototype";
+    ViewData["Title"] = "About OEE Pulse";
     ViewData["BreadcrumbTitle"] = "About this build";
 }
 
@@ -7,13 +7,13 @@
     <div class="page-heading-main">
         <div class="eyebrow">
             <span class="eyebrow-rule" aria-hidden="true"></span>
-            Day 3 build
+            Neon-connected build
         </div>
         <div class="page-title-row">
-            <h1>Industrial OEE with database-ready data management</h1>
+            <h1>Industrial OEE with durable data management</h1>
             <span class="sample-badge sample-badge--entered">
                 <span class="sample-badge-dot" aria-hidden="true"></span>
-                Session-only demonstration
+                Fictional demonstration data
             </span>
         </div>
         <p class="page-subtitle">
@@ -26,7 +26,7 @@
             </span>
             <span class="meta-chip">
                 <svg class="icon" aria-hidden="true"><use href="#icon-database"></use></svg>
-                <span>In-memory demonstration store</span>
+                <span>Neon PostgreSQL and Neon Auth</span>
             </span>
             <span class="meta-chip meta-chip--data">
                 <svg class="icon" aria-hidden="true"><use href="#icon-factory"></use></svg>
@@ -47,10 +47,10 @@
         <span class="about-icon" aria-hidden="true">
             <svg class="icon"><use href="#icon-gauge"></use></svg>
         </span>
-        <h2>What this Day 3 build proves</h2>
+        <h2>What this build provides</h2>
         <p>
-            The dashboard remains a working vertical slice of an OEE monitoring platform. Day 3 adds
-            validated data entry and machine management without removing the Day 1 and Day 2 analytics.
+            The dashboard is a server-rendered OEE monitoring application with authenticated access
+            and persistent machine, production and downtime data.
         </p>
         <ul class="about-list">
             <li>
@@ -80,11 +80,11 @@
         <ul class="about-list">
             <li>
                 <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
-                <span><strong>Repository contracts:</strong> machine, production, downtime and shift persistence interfaces.</span>
+                <span><strong>Neon PostgreSQL:</strong> Npgsql-backed machine, production, downtime and shift repositories.</span>
             </li>
             <li>
                 <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
-                <span><strong>Application services:</strong> centralized validation, duplicate protection and deletion rules.</span>
+                <span><strong>Neon Auth:</strong> sign-in and sign-up with server-validated sessions for MVC pages.</span>
             </li>
             <li>
                 <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
@@ -105,11 +105,11 @@
         <ul class="about-list">
             <li>
                 <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
-                <span><strong>No database yet:</strong> the provider decision is pending company confirmation.</span>
+                <span><strong>Persistent data:</strong> machine, production and downtime records are stored in Neon PostgreSQL.</span>
             </li>
             <li>
                 <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
-                <span><strong>Session-only records:</strong> entered data is lost when the application restarts.</span>
+                <span><strong>Demonstration values:</strong> all machine and production values are fictional.</span>
             </li>
             <li>
                 <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
@@ -122,11 +122,10 @@
 <div class="about-callout">
     <svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg>
     <p>
-        <strong>Database integration is still pending company confirmation.</strong>
-        The repository interfaces and DI registrations are ready for a confirmed provider. Until then,
-        <code>DemoProductionDataStore</code> supplies a clearly labelled in-memory demonstration implementation.
-        The deterministic sample provider remains the dashboard fallback when no entered record exists for the
-        selected date and shift.
+        <strong>Neon PostgreSQL and Neon Auth are connected.</strong>
+        Machine, shift, production and downtime data are persisted. The deterministic sample provider
+        remains the dashboard fallback when no entered production record exists for the selected date and shift.
+        Targets and alert state remain in-memory demonstration data.
     </p>
 </div>
 

@@ -68,12 +68,58 @@ public class ProductionController : Controller
             return View(model);
         }
 
-        _logger.LogInformation("Production entry accepted through the demonstration store.");
+        _logger.LogInformation("Production record created.");
 
         TempData["SuccessMessage"] = result.Message;
-        TempData["InfoMessage"] =
-            "This record is held in the in-memory demonstration store and will be lost when the application restarts.";
-        return RedirectToAction(nameof(Create));
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(string id, CancellationToken cancellationToken)
+    {
+        var record = await _productionService.GetByIdAsync(id, cancellationToken);
+        if (record is null)
+        {
+            _logger.LogWarning("Production record {RecordId} was not found for editing.", id);
+            Response.StatusCode = StatusCodes.Status404NotFound;
+            return View("Error", new ErrorViewModel
+            {
+                RequestId = HttpContext.TraceIdentifier,
+                Message = "The requested production record could not be found."
+            });
+        }
+
+        var model = ProductionEntryViewModel.FromRecord(record);
+        await PopulateOptionsAsync(model, cancellationToken);
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(
+        string id,
+        ProductionEntryViewModel model,
+        CancellationToken cancellationToken)
+    {
+        model.Id = id;
+
+        if (!ModelState.IsValid)
+        {
+            await PopulateOptionsAsync(model, cancellationToken);
+            return View(model);
+        }
+
+        var result = await _productionService.UpdateAsync(id, model.ToRequest(), cancellationToken);
+        if (!result.Succeeded)
+        {
+            AddErrors(result);
+            await PopulateOptionsAsync(model, cancellationToken);
+            return View(model);
+        }
+
+        _logger.LogInformation("Production record {RecordId} updated.", id);
+        TempData["SuccessMessage"] = result.Message;
+        return RedirectToAction(nameof(Index));
     }
 
     private async Task<IReadOnlyList<ProductionHistoryItem>> BuildHistoryAsync(
