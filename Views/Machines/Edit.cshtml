@@ -1,0 +1,54 @@
+@model MachineFormViewModel
+@{
+    ViewData["Title"] = "Edit Machine";
+    ViewData["BreadcrumbTitle"] = "Edit Machine";
+    ViewData["ActiveNav"] = "machines";
+}
+
+<header class="page-heading">
+    <div class="page-heading-main">
+        <div class="eyebrow">
+            <span class="eyebrow-rule" aria-hidden="true"></span>
+            Machine master data
+        </div>
+        <div class="page-title-row">
+            <h1>Edit @Model.MachineCode</h1>
+        </div>
+        <p class="page-subtitle">
+            Update machine information. Changing the code is validated for uniqueness.
+        </p>
+    </div>
+    <div class="page-heading-actions">
+        <a class="btn-app-secondary" asp-controller="Machines" asp-action="Details" asp-route-id="@Model.Id">
+            <svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
+            Cancel
+        </a>
+    </div>
+</header>
+
+<partial name="_FlashMessages" />
+
+<section class="panel-card form-panel form-panel--narrow" aria-labelledby="machine-edit-title">
+    <div class="panel-heading">
+        <div>
+            <h2 id="machine-edit-title">Machine details</h2>
+            <p>Changes apply to future entry screens. Existing records are not rewritten.</p>
+        </div>
+    </div>
+
+    <form asp-controller="Machines" asp-action="Edit" asp-route-id="@Model.Id" method="post" class="management-form">
+        <partial name="_Form" model="Model" />
+
+        <div class="form-actions">
+            <button type="submit" class="btn-app-primary">
+                <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
+                Save changes
+            </button>
+            <a class="form-link" asp-controller="Machines" asp-action="Details" asp-route-id="@Model.Id">Cancel</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

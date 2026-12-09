@@ -1,0 +1,290 @@
+@model MachineDetailsViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Machine Details";
+    ViewData["BreadcrumbTitle"] = "Machine Details";
+    ViewData["ActiveNav"] = "machine-monitoring";
+
+    string Number(double value, string format = "N0") =>
+        value.ToString(format, CultureInfo.InvariantCulture);
+
+    string Percent(double value, string format = "0.0") =>
+        value.ToString(format, CultureInfo.InvariantCulture) + "%";
+
+    var metrics = Model.Metrics;
+    var machine = Model.Machine;
+}
+
+<header class="page-heading">
+    <div class="page-heading-main">
+        <div class="eyebrow">
+            <span class="eyebrow-rule" aria-hidden="true"></span>
+            Machine Details
+        </div>
+
+        <div class="page-title-row">
+            <h1>@machine.Name</h1>
+            @if (Model.UsesEnteredRecords)
+            {
+                <span class="sample-badge sample-badge--entered">
+                    <span class="sample-badge-dot" aria-hidden="true"></span>
+                    Session records
+                </span>
+            }
+            else if (Model.IsSampleData)
+            {
+                <span class="sample-badge">
+                    <span class="sample-badge-dot" aria-hidden="true"></span>
+                    Sample data
+                </span>
+            }
+        </div>
+
+        <p class="page-subtitle">@machine.Area · @machine.Code</p>
+
+        <div class="page-meta">
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg>
+                <span>@Model.ProductionDate.ToString("ddd, dd MMM yyyy")</span>
+            </span>
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-clock"></use></svg>
+                <span>@Model.ShiftName · @Model.ShiftWindow</span>
+            </span>
+            <span class="meta-chip meta-chip--data">
+                <svg class="icon" aria-hidden="true"><use href="#icon-database"></use></svg>
+                <span>@Model.DataSourceLabel</span>
+            </span>
+        </div>
+    </div>
+
+    <div class="page-heading-actions">
+        <div class="status-card status-card--@Model.Rating.ToCssModifier()">
+            <span class="status-card-indicator" aria-hidden="true"></span>
+            <div class="status-card-copy">
+                <span class="status-card-label">Machine status</span>
+                <strong>@Model.StatusLabel</strong>
+            </div>
+        </div>
+
+        <a class="btn-back" asp-controller="Dashboard" asp-action="Index">
+            <svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
+            Back to Overview
+        </a>
+        <a class="btn-back" asp-controller="Machines" asp-action="Details" asp-route-id="@machine.Id">
+            <svg class="icon" aria-hidden="true"><use href="#icon-cpu"></use></svg>
+            Manage machine
+        </a>
+    </div>
+</header>
+
+<div class="section-heading">
+    <div class="section-heading-copy">
+        <h2>Machine Performance</h2>
+        <p>Complete OEE and production metrics for this asset</p>
+    </div>
+</div>
+
+<div class="machine-details-grid">
+    <div class="machine-info-card card">
+        <div class="card-header">
+            <h3>Machine Identification</h3>
+        </div>
+        <div class="card-body">
+            <div class="info-row">
+                <span class="info-label">Machine Name:</span>
+                <span class="info-value">@machine.Name</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Machine Code:</span>
+                <span class="info-value">@machine.Code</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Area:</span>
+                <span class="info-value">@machine.Area</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Machine ID:</span>
+                <span class="info-value">@machine.Id</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Status:</span>
+                <span class="info-value">@Model.StatusLabel</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="machine-metrics-card card">
+        <div class="card-header">
+            <h3>Production Metrics</h3>
+        </div>
+        <div class="card-body">
+            <div class="info-row">
+                <span class="info-label">Planned Production Time:</span>
+                <span class="info-value">@Number(metrics.PlannedProductionMinutes) min</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Operating Time:</span>
+                <span class="info-value">@Number(metrics.OperatingTimeMinutes) min</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Downtime:</span>
+                <span class="info-value">@Number(metrics.DowntimeMinutes) min</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Ideal Cycle Time:</span>
+                <span class="info-value">@machine.IdealCycleTimeSeconds s/unit</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Total Production:</span>
+                <span class="info-value">@Number(metrics.TotalProductionCount) units</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Good Production:</span>
+                <span class="info-value">@Number(metrics.GoodProductionCount) units</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Rejected Production:</span>
+                <span class="info-value">@Number(metrics.RejectedProductionCount) units</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="machine-oee-card card">
+        <div class="card-header">
+            <h3>OEE Metrics</h3>
+        </div>
+        <div class="card-body">
+            <div class="info-row">
+                <span class="info-label">Availability:</span>
+                <span class="info-value">@Percent(metrics.AvailabilityPercent)</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Performance:</span>
+                <span class="info-value">@Percent(metrics.PerformancePercent)</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Quality:</span>
+                <span class="info-value">@Percent(metrics.QualityPercent)</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">OEE:</span>
+                <span class="info-value">@Percent(metrics.OeePercent, "0.00")</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Scrap Rate:</span>
+                <span class="info-value">@Percent(metrics.ScrapRatePercent, "0.00")</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Downtime Share:</span>
+                <span class="info-value">@Percent(metrics.DowntimeSharePercent, "0.0")</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="panel-card downtime-panel" aria-labelledby="machine-downtime-title">
+    <div class="panel-heading">
+        <div>
+            <h2 id="machine-downtime-title">Downtime Analysis</h2>
+            <p>Loss distribution for this machine</p>
+        </div>
+        <div class="panel-metrics">
+            <span class="panel-chip panel-chip--strong">@Number(metrics.DowntimeMinutes) min total</span>
+        </div>
+    </div>
+
+    @if (Model.DowntimeRecords.Count == 0)
+    {
+        <div class="empty-state empty-state--compact">
+            <span class="empty-state-icon" aria-hidden="true">
+                <svg class="icon"><use href="#icon-check-circle"></use></svg>
+            </span>
+            <h3>No downtime recorded</h3>
+            <p>This machine has no loss events for the selected date and shift.</p>
+        </div>
+    }
+    else
+    {
+    <div class="downtime-layout">
+        <div class="loss-breakdown" aria-label="Downtime category breakdown">
+            @foreach (var category in Model.DowntimeCategories)
+            {
+                <div class="loss-item">
+                    <div class="loss-item-head">
+                        <span class="loss-item-name">
+                            <span class="loss-dot loss-dot--@category.CssKey" aria-hidden="true"></span>
+                            @category.DisplayName
+                        </span>
+                        <span class="loss-item-value">@Number(category.DurationMinutes) min</span>
+                    </div>
+                    <div class="loss-bar" aria-hidden="true">
+                        <span class="loss-bar-fill loss-bar-fill--@category.CssKey"
+                              style="width: @category.ShareOfDowntimePercent.ToString("0.#", CultureInfo.InvariantCulture)%"></span>
+                    </div>
+                    <span class="loss-item-share">@Percent(category.ShareOfDowntimePercent) of total downtime</span>
+                </div>
+            }
+        </div>
+
+        <div class="downtime-records">
+            <h3>Recent Downtime Events</h3>
+            <div class="table-responsive">
+                <table class="machine-table">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="num">Time</th>
+                            <th scope="col">Category</th>
+                            <th scope="col" class="num">Duration</th>
+                            <th scope="col">Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var record in Model.DowntimeRecords)
+                        {
+                            <tr>
+                                <td class="num">@record.OccurredAt.ToString("HH:mm")</td>
+                                <td>@record.Category.ToDisplayName()</td>
+                                <td class="num">@record.DurationMinutes min</td>
+                                <td>@record.Reason</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    }
+</section>
+
+<section class="loss-analysis-panel panel-card" aria-labelledby="machine-loss-analysis-title">
+    <div class="panel-heading">
+        <div>
+            <h2 id="machine-loss-analysis-title">Production Loss Analysis</h2>
+            <p>Three OEE loss categories for this machine</p>
+        </div>
+    </div>
+    <div class="loss-analysis-grid">
+        @foreach (var loss in Model.ProductionLosses)
+        {
+            <div class="loss-analysis-card">
+                <div class="loss-analysis-header">
+                    <span class="loss-analysis-category">@loss.Category</span>
+                    <span class="loss-analysis-typetag">@loss.LossType</span>
+                </div>
+                <div class="loss-analysis-body">
+                    <div class="loss-analysis-value">
+                        @Number(loss.LossMinutes) min
+                        <span class="loss-analysis-percent">@loss.LossPercent.ToString("0.0")</span>% of planned time
+                    </div>
+                    <p class="loss-analysis-description">
+                        @loss.Description
+                    </p>
+                    <div class="loss-analysis-source">
+                        Source: @loss.Source
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>

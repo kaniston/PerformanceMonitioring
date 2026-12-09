@@ -1,0 +1,226 @@
+@model MachineDetailsPageViewModel
+@{
+    ViewData["Title"] = "Machine Details";
+    ViewData["BreadcrumbTitle"] = "Machine Details";
+    ViewData["ActiveNav"] = "machines";
+
+    var machine = Model.Machine;
+    var canDelete = !Model.IsSeeded &&
+                    Model.ProductionRecords.Count == 0 &&
+                    Model.DowntimeRecords.Count == 0;
+
+    string ShiftName(string shiftId) =>
+        Model.ShiftNames.TryGetValue(shiftId, out var name) ? name : shiftId;
+}
+
+<header class="page-heading">
+    <div class="page-heading-main">
+        <div class="eyebrow">
+            <span class="eyebrow-rule" aria-hidden="true"></span>
+            Machine master data
+        </div>
+        <div class="page-title-row">
+            <h1>@machine.MachineName</h1>
+            @if (machine.IsActive)
+            {
+                <span class="sample-badge sample-badge--active">
+                    <span class="sample-badge-dot" aria-hidden="true"></span>
+                    Active
+                </span>
+            }
+            else
+            {
+                <span class="sample-badge sample-badge--inactive">
+                    <span class="sample-badge-dot" aria-hidden="true"></span>
+                    Inactive
+                </span>
+            }
+        </div>
+        <p class="page-subtitle">@machine.MachineCode · @machine.Department · @machine.ProductionLine</p>
+        <div class="page-meta">
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-cpu"></use></svg>
+                <span>@machine.MachineType</span>
+            </span>
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-clock"></use></svg>
+                <span>@machine.PlannedProductionMinutes min default</span>
+            </span>
+            <span class="meta-chip meta-chip--data">
+                <svg class="icon" aria-hidden="true"><use href="#icon-database"></use></svg>
+                <span>In-memory demonstration store</span>
+            </span>
+        </div>
+    </div>
+
+    <div class="page-heading-actions page-heading-actions--stacked">
+        <div class="heading-button-row">
+            <a class="btn-app-primary" asp-controller="Machines" asp-action="Edit" asp-route-id="@machine.Id">
+                <svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg>
+                Edit machine
+            </a>
+            <a class="btn-app-secondary" asp-controller="Machines" asp-action="Index">
+                <svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
+                All machines
+            </a>
+        </div>
+        <div class="heading-button-row">
+            <form asp-controller="Machines" asp-action="SetActive" asp-route-id="@machine.Id" method="post" class="inline-form">
+                <input type="hidden" name="isActive" value="@(machine.IsActive ? "false" : "true")" />
+                <button type="submit" class="btn-app-secondary">
+                    @(machine.IsActive ? "Deactivate machine" : "Activate machine")
+                </button>
+            </form>
+            @if (canDelete)
+            {
+                <form asp-controller="Machines" asp-action="Delete" asp-route-id="@machine.Id" method="post" class="inline-form"
+                      data-confirm="Delete @machine.MachineCode? This cannot be undone.">
+                    <button type="submit" class="btn-app-danger">Delete machine</button>
+                </form>
+            }
+            else
+            {
+                <span class="inline-hint" title="Built-in machines and machines linked to records cannot be deleted.">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg>
+                    Deletion protected
+                </span>
+            }
+        </div>
+    </div>
+</header>
+
+<partial name="_FlashMessages" />
+
+<div class="detail-summary-grid">
+    <section class="panel-card summary-card">
+        <span class="summary-label">Machine code</span>
+        <strong class="summary-value">@machine.MachineCode</strong>
+        <span class="summary-note">Unique asset identifier</span>
+    </section>
+    <section class="panel-card summary-card">
+        <span class="summary-label">Ideal cycle time</span>
+        <strong class="summary-value">@machine.IdealCycleTimeSeconds.ToString("0.##", CultureInfo.InvariantCulture) <span>s/unit</span></strong>
+        <span class="summary-note">Used for performance calculations</span>
+    </section>
+    <section class="panel-card summary-card">
+        <span class="summary-label">Production records</span>
+        <strong class="summary-value">@Model.ProductionRecords.Count</strong>
+        <span class="summary-note">Session entries for this machine</span>
+    </section>
+    <section class="panel-card summary-card">
+        <span class="summary-label">Downtime records</span>
+        <strong class="summary-value">@Model.DowntimeRecords.Count</strong>
+        <span class="summary-note">Session entries for this machine</span>
+    </section>
+</div>
+
+<section class="panel-card table-panel" aria-labelledby="machine-production-title">
+    <div class="panel-heading panel-heading--table">
+        <div>
+            <h2 id="machine-production-title">Session production records</h2>
+            <p>Records entered through the production data screen</p>
+        </div>
+        <a class="panel-link" asp-controller="Production" asp-action="Create">Record production</a>
+    </div>
+
+    @if (Model.ProductionRecords.Count == 0)
+    {
+        <div class="empty-state empty-state--compact">
+            <h3>No production records</h3>
+            <p>This machine has no records in the session store.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="machine-table data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Shift</th>
+                        <th scope="col" class="num">Planned min</th>
+                        <th scope="col" class="num">Operating min</th>
+                        <th scope="col" class="num">Total</th>
+                        <th scope="col" class="num">Good</th>
+                        <th scope="col" class="num">Rejected</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var record in Model.ProductionRecords)
+                    {
+                        <tr>
+                            <td>@record.ProductionDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</td>
+                            <td>@ShiftName(record.ShiftId)</td>
+                            <td class="num">@record.PlannedProductionTimeMinutes</td>
+                            <td class="num">@record.OperatingTimeMinutes</td>
+                            <td class="num">@record.TotalProductionCount</td>
+                            <td class="num">@record.GoodProductionCount</td>
+                            <td class="num">@record.RejectedProductionCount</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="panel-card table-panel" aria-labelledby="machine-downtime-title">
+    <div class="panel-heading panel-heading--table">
+        <div>
+            <h2 id="machine-downtime-title">Session downtime records</h2>
+            <p>Records entered through the downtime screen</p>
+        </div>
+        <a class="panel-link" asp-controller="Downtime" asp-action="Create">Record downtime</a>
+    </div>
+
+    @if (Model.DowntimeRecords.Count == 0)
+    {
+        <div class="empty-state empty-state--compact">
+            <h3>No downtime records</h3>
+            <p>This machine has no downtime in the session store.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="machine-table data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Shift</th>
+                        <th scope="col">Category</th>
+                        <th scope="col" class="num">Start</th>
+                        <th scope="col" class="num">End</th>
+                        <th scope="col" class="num">Duration</th>
+                        <th scope="col">Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var record in Model.DowntimeRecords)
+                    {
+                        <tr>
+                            <td>@record.ProductionDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</td>
+                            <td>@ShiftName(record.ShiftId)</td>
+                            <td>@record.Category.ToDisplayName()</td>
+                            <td class="num">@record.StartTime.ToString("HH:mm", CultureInfo.InvariantCulture)</td>
+                            <td class="num">@record.EndTime.ToString("HH:mm", CultureInfo.InvariantCulture)</td>
+                            <td class="num">@record.DurationMinutes min</td>
+                            <td>@(record.Reason ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<div class="page-actions-footer">
+    <a class="btn-app-secondary" asp-controller="Machines" asp-action="Index">
+        <svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
+        Back to machine list
+    </a>
+</div>
+
+@section Scripts {
+    <script src="~/js/management.js" asp-append-version="true"></script>
+}

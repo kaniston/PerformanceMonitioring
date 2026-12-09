@@ -1,0 +1,35 @@
+@model KpiCard
+@{
+    var formattedValue = Model.Value.ToString($"N{Model.Decimals}", CultureInfo.InvariantCulture);
+    var progress = Model.ProgressPercent.HasValue
+        ? Model.ProgressPercent.Value.ToString("0.#", CultureInfo.InvariantCulture)
+        : null;
+}
+
+<article class="kpi-card kpi-card--@Model.Rating.ToCssModifier()" data-kpi="@Model.Key">
+    <div class="kpi-card-top">
+        <span class="kpi-icon" aria-hidden="true">
+            <svg class="icon"><use href="#icon-@Model.IconName"></use></svg>
+        </span>
+        <span class="status-chip">
+            <span class="status-chip-dot" aria-hidden="true"></span>
+            @Model.StatusText
+        </span>
+    </div>
+
+    <p class="kpi-label">@Model.Label</p>
+    <p class="kpi-value">
+        @formattedValue
+        <span class="kpi-unit">@Model.Unit</span>
+    </p>
+    <p class="kpi-support">@Model.SupportingText</p>
+
+    @if (progress is not null)
+    {
+        <div class="kpi-progress" role="progressbar"
+             aria-label="@Model.Label progress"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="@progress">
+            <span class="kpi-progress-fill" style="width: @progress%"></span>
+        </div>
+    }
+</article>

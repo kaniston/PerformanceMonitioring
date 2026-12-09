@@ -1,0 +1,202 @@
+@model ProductionEntryViewModel
+@{
+    ViewData["Title"] = "Production Data Entry";
+    ViewData["BreadcrumbTitle"] = "Production Data Entry";
+    ViewData["ActiveNav"] = "production";
+    var today = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
+
+<header class="page-heading">
+    <div class="page-heading-main">
+        <div class="eyebrow">
+            <span class="eyebrow-rule" aria-hidden="true"></span>
+            Day 3 · Production data management
+        </div>
+        <div class="page-title-row">
+            <h1>Record production data</h1>
+            <span class="sample-badge sample-badge--entered">
+                <span class="sample-badge-dot" aria-hidden="true"></span>
+                Session-only demonstration
+            </span>
+        </div>
+        <p class="page-subtitle">
+            Capture planned time, operating time, cycle rate and production quantities for one machine and shift.
+        </p>
+        <div class="page-meta">
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-database"></use></svg>
+                <span>In-memory demonstration store</span>
+            </span>
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-shield-check"></use></svg>
+                <span>Server-side validation</span>
+            </span>
+        </div>
+    </div>
+    <div class="page-heading-actions">
+        <a class="btn-app-secondary" asp-controller="Production" asp-action="Index">
+            <svg class="icon" aria-hidden="true"><use href="#icon-report"></use></svg>
+            View session records
+        </a>
+        <a class="btn-app-primary" asp-controller="Dashboard" asp-action="Index">
+            Dashboard
+            <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+    </div>
+</header>
+
+<partial name="_FlashMessages" />
+
+<div class="management-grid">
+    <section class="panel-card form-panel" aria-labelledby="production-form-title">
+        <div class="panel-heading">
+            <div>
+                <h2 id="production-form-title">Production entry</h2>
+                <p>All fields are required and validated again on the server.</p>
+            </div>
+            <span class="panel-chip panel-chip--muted">One record per machine / date / shift</span>
+        </div>
+
+        <form asp-controller="Production" asp-action="Create" method="post" class="management-form" data-production-form>
+            <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+            <fieldset class="form-section">
+                <legend>Asset and production period</legend>
+                <div class="form-grid form-grid--three">
+                    <div class="form-field">
+                        <label asp-for="MachineId" class="form-label"></label>
+                        <select asp-for="MachineId" asp-items="Model.MachineOptions" class="form-select">
+                            <option value="">Select a machine</option>
+                        </select>
+                        <span asp-validation-for="MachineId" class="field-validation"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label asp-for="ProductionDate" class="form-label"></label>
+                        <input asp-for="ProductionDate" type="date" class="form-control"
+                               max="@today" asp-format="{0:yyyy-MM-dd}" />
+                        <span asp-validation-for="ProductionDate" class="field-validation"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label asp-for="ShiftId" class="form-label"></label>
+                        <select asp-for="ShiftId" asp-items="Model.ShiftOptions" class="form-select">
+                            <option value="">Select a shift</option>
+                        </select>
+                        <span asp-validation-for="ShiftId" class="field-validation"></span>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+                <legend>Time and cycle basis</legend>
+                <div class="form-grid form-grid--three">
+                    <div class="form-field">
+                        <label asp-for="PlannedProductionTimeMinutes" class="form-label"></label>
+                        <input asp-for="PlannedProductionTimeMinutes" type="number" min="1" max="1440"
+                               step="1" class="form-control" inputmode="numeric" />
+                        <span asp-validation-for="PlannedProductionTimeMinutes" class="field-validation"></span>
+                        <small class="form-hint">Scheduled minutes available for this machine and shift.</small>
+                    </div>
+
+                    <div class="form-field">
+                        <label asp-for="OperatingTimeMinutes" class="form-label"></label>
+                        <input asp-for="OperatingTimeMinutes" type="number" min="0" max="1440"
+                               step="1" class="form-control" inputmode="numeric" />
+                        <span asp-validation-for="OperatingTimeMinutes" class="field-validation"></span>
+                        <small class="form-hint">Must not exceed planned production time.</small>
+                    </div>
+
+                    <div class="form-field">
+                        <label asp-for="IdealCycleTimeSeconds" class="form-label"></label>
+                        <input asp-for="IdealCycleTimeSeconds" type="number" min="0.01" max="3600"
+                               step="0.01" class="form-control" inputmode="decimal" />
+                        <span asp-validation-for="IdealCycleTimeSeconds" class="field-validation"></span>
+                        <small class="form-hint">Ideal seconds needed to produce one unit.</small>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+                <legend>Production quantities</legend>
+                <div class="form-grid form-grid--three">
+                    <div class="form-field">
+                        <label asp-for="TotalProductionCount" class="form-label"></label>
+                        <input asp-for="TotalProductionCount" type="number" min="0" step="1"
+                               class="form-control" inputmode="numeric" data-production-total />
+                        <span asp-validation-for="TotalProductionCount" class="field-validation"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label asp-for="GoodProductionCount" class="form-label"></label>
+                        <input asp-for="GoodProductionCount" type="number" min="0" step="1"
+                               class="form-control" inputmode="numeric" data-production-good />
+                        <span asp-validation-for="GoodProductionCount" class="field-validation"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label asp-for="RejectedProductionCount" class="form-label"></label>
+                        <input asp-for="RejectedProductionCount" type="number" min="0" step="1"
+                               class="form-control" inputmode="numeric" data-production-rejected />
+                        <span asp-validation-for="RejectedProductionCount" class="field-validation"></span>
+                    </div>
+                </div>
+                <p class="form-note" data-production-consistency role="status">
+                    Good plus rejected quantity must equal total production.
+                </p>
+            </fieldset>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-app-primary">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
+                    Save production record
+                </button>
+                <button type="reset" class="btn-app-secondary">Reset form</button>
+                <a class="form-link" asp-controller="Dashboard" asp-action="Index">Cancel</a>
+            </div>
+        </form>
+    </section>
+
+    <aside class="management-aside">
+        <section class="panel-card aside-card">
+            <span class="aside-icon" aria-hidden="true">
+                <svg class="icon"><use href="#icon-database"></use></svg>
+            </span>
+            <h2>Demonstration storage</h2>
+            <p>
+                No database provider has been approved yet. Records entered here are held in a
+                process-local store and are lost when the application restarts. They are never
+                labelled as live production data.
+            </p>
+        </section>
+
+        <section class="panel-card aside-card">
+            <span class="aside-icon" aria-hidden="true">
+                <svg class="icon"><use href="#icon-shield-check"></use></svg>
+            </span>
+            <h2>Validation rules</h2>
+            <ul class="check-list">
+                <li>Machine and shift must exist and be active.</li>
+                <li>Production date cannot be in the future.</li>
+                <li>Operating time cannot exceed planned time.</li>
+                <li>Good plus rejected must equal total production.</li>
+                <li>Ideal cycle time must be greater than zero.</li>
+                <li>Duplicate machine / date / shift records are rejected.</li>
+            </ul>
+        </section>
+
+        <section class="panel-card aside-card aside-card--quiet">
+            <h2>Related screens</h2>
+            <div class="aside-links">
+                <a asp-controller="Machines" asp-action="Index">Machine management</a>
+                <a asp-controller="Downtime" asp-action="Create">Record downtime</a>
+                <a asp-controller="Production" asp-action="Index">Production history</a>
+            </div>
+        </section>
+    </aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/management.js" asp-append-version="true"></script>
+}

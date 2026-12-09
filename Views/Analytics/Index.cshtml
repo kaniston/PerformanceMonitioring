@@ -1,0 +1,662 @@
+@model AnalyticsPageViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "OEE Analytics";
+    ViewData["BreadcrumbTitle"] = "OEE Analytics";
+    ViewData["ActiveNav"] = "analytics";
+
+    string Num(double value, string format = "N0") =>
+        value.ToString(format, CultureInfo.InvariantCulture);
+    string Pct(double value, string format = "0.0") =>
+        value.ToString(format, CultureInfo.InvariantCulture) + "%";
+
+    var startValue = Model.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var endValue = Model.EndDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    var chartPayload = new
+    {
+        target = Math.Round(Model.Targets.OeeTargetPercent, 1),
+        daily = new
+        {
+            labels = Model.DailyTrend.Select(point => point.Label).ToArray(),
+            availability = Model.DailyTrend.Select(point => Math.Round(point.AvailabilityPercent, 2)).ToArray(),
+            performance = Model.DailyTrend.Select(point => Math.Round(point.PerformancePercent, 2)).ToArray(),
+            quality = Model.DailyTrend.Select(point => Math.Round(point.QualityPercent, 2)).ToArray(),
+            oee = Model.DailyTrend.Select(point => Math.Round(point.OeePercent, 2)).ToArray()
+        },
+        weekly = new
+        {
+            labels = Model.WeeklyTrend.Select(point => point.Label).ToArray(),
+            availability = Model.WeeklyTrend.Select(point => Math.Round(point.AvailabilityPercent, 2)).ToArray(),
+            performance = Model.WeeklyTrend.Select(point => Math.Round(point.PerformancePercent, 2)).ToArray(),
+            quality = Model.WeeklyTrend.Select(point => Math.Round(point.QualityPercent, 2)).ToArray(),
+            oee = Model.WeeklyTrend.Select(point => Math.Round(point.OeePercent, 2)).ToArray()
+        },
+        monthly = new
+        {
+            labels = Model.MonthlyTrend.Select(point => point.Label).ToArray(),
+            availability = Model.MonthlyTrend.Select(point => Math.Round(point.AvailabilityPercent, 2)).ToArray(),
+            performance = Model.MonthlyTrend.Select(point => Math.Round(point.PerformancePercent, 2)).ToArray(),
+            quality = Model.MonthlyTrend.Select(point => Math.Round(point.QualityPercent, 2)).ToArray(),
+            oee = Model.MonthlyTrend.Select(point => Math.Round(point.OeePercent, 2)).ToArray()
+        }
+    };
+    var chartsJson = JsonSerializer.Serialize(chartPayload, JsonSerializerOptions.Web);
+}
+
+<header class="page-heading">
+    <div class="page-heading-main">
+        <div class="eyebrow">
+            <span class="eyebrow-rule" aria-hidden="true"></span>
+            Day 4 · Advanced analytics
+        </div>
+        <div class="page-title-row">
+            <h1>OEE analytics &amp; loss analysis</h1>
+            <span class="sample-badge sample-badge--entered">
+                <span class="sample-badge-dot" aria-hidden="true"></span>
+                Server-calculated
+            </span>
+        </div>
+        <p class="page-subtitle">
+            Daily, weekly and monthly trends, machine and shift comparisons, production achievement,
+            configurable demonstration targets and classified OEE losses.
+        </p>
+        <div class="page-meta">
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg>
+                <span>@Model.StartDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) – @Model.EndDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</span>
+            </span>
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-cpu"></use></svg>
+                <span>@Model.MachineLabel</span>
+            </span>
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-clock"></use></svg>
+                <span>@Model.ShiftLabel</span>
+            </span>
+            <span class="meta-chip meta-chip--filter">
+                <svg class="icon" aria-hidden="true"><use href="#icon-layers"></use></svg>
+                <span>@Model.EvaluatedShiftDays date/shift slice(s)</span>
+            </span>
+        </div>
+    </div>
+    <div class="page-heading-actions">
+        <a class="btn-export" asp-controller="Reports" asp-action="Index"
+           asp-route-startDate="@startValue" asp-route-endDate="@endValue"
+           asp-route-reportType="OeeSummary" asp-route-machineId="@Model.MachineId" asp-route-shiftId="@Model.ShiftId">
+            <svg class="icon" aria-hidden="true"><use href="#icon-report"></use></svg>
+            Open OEE summary report
+        </a>
+    </div>
+</header>
+
+<partial name="_FlashMessages" />
+
+<form method="get" asp-controller="Analytics" asp-action="Index" class="dashboard-filter analytics-filter"
+      role="search" aria-label="Filter analytics by date range, machine and shift">
+    <div class="filter-group filter-group--date">
+        <label class="filter-label" for="analytics-start">Start date</label>
+        <input type="date" class="form-control" id="analytics-start" name="startDate" value="@startValue" />
+    </div>
+    <div class="filter-group filter-group--date">
+        <label class="filter-label" for="analytics-end">End date</label>
+        <input type="date" class="form-control" id="analytics-end" name="endDate" value="@endValue" />
+    </div>
+    <div class="filter-group">
+        <label class="filter-label" for="analytics-machine">Machine</label>
+        <select class="form-select" id="analytics-machine" name="machineId">
+            <option value="">All machines</option>
+            @foreach (var machine in Model.MachineOptions)
+            {
+                <option value="@machine.Id" selected="@(string.Equals(machine.Id, Model.MachineId, StringComparison.OrdinalIgnoreCase))">
+                    @machine.MachineCode · @machine.MachineName
+                </option>
+            }
+        </select>
+    </div>
+    <div class="filter-group">
+        <label class="filter-label" for="analytics-shift">Shift</label>
+        <select class="form-select" id="analytics-shift" name="shiftId">
+            <option value="">All shifts</option>
+            @foreach (var shift in Model.ShiftOptions)
+            {
+                <option value="@shift.Id" selected="@(string.Equals(shift.Id, Model.ShiftId, StringComparison.OrdinalIgnoreCase))">
+                    @shift.ShiftName · @shift.Window
+                </option>
+            }
+        </select>
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="btn-filter">
+            <svg class="icon" aria-hidden="true"><use href="#icon-filter"></use></svg>
+            Apply filters
+        </button>
+        <a class="btn-filter-reset" asp-controller="Analytics" asp-action="Index">Reset</a>
+    </div>
+    <p class="filter-note">
+        <svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg>
+        <span>@Model.DataSourceNote Maximum range: 366 days. Demonstration targets are editable below and apply only to this running session.</span>
+    </p>
+</form>
+
+@if (!Model.IsValid)
+{
+    <div class="alert alert-danger flash-message" role="alert">
+        <svg class="icon flash-message-icon" aria-hidden="true"><use href="#icon-alert-triangle"></use></svg>
+        <span class="flash-message-copy">@Model.ErrorMessage</span>
+    </div>
+}
+else if (Model.Overall is null)
+{
+    <section class="panel-card">
+        <div class="empty-state">
+            <span class="empty-state-icon" aria-hidden="true">
+                <svg class="icon"><use href="#icon-chart"></use></svg>
+            </span>
+            <h3>No data for these filters</h3>
+            <p>No machine-shift records match the selected dates, machine and shift. Adjust the filters to see analytics.</p>
+        </div>
+    </section>
+}
+else
+{
+    var overall = Model.Overall;
+    var production = Model.Production;
+
+    <div class="analytics-summary" aria-label="Filtered OEE summary">
+        <div class="analytics-stat analytics-stat--@overall.OeePercent.ToString("0", CultureInfo.InvariantCulture)">
+            <span class="analytics-stat-label">Overall OEE</span>
+            <strong>@Pct(overall.OeePercent, "0.00")</strong>
+            <span class="analytics-stat-note">Demo target @Pct(Model.Targets.OeeTargetPercent, "0.#")</span>
+        </div>
+        <div class="analytics-stat">
+            <span class="analytics-stat-label">Availability</span>
+            <strong>@Pct(overall.AvailabilityPercent, "0.0")</strong>
+            <span class="analytics-stat-note">@Num(overall.OperatingTimeMinutes) of @Num(overall.PlannedProductionMinutes) planned min</span>
+        </div>
+        <div class="analytics-stat">
+            <span class="analytics-stat-label">Performance</span>
+            <strong>@Pct(overall.PerformancePercent, "0.0")</strong>
+            <span class="analytics-stat-note">@Num(overall.TotalProductionCount) units produced</span>
+        </div>
+        <div class="analytics-stat">
+            <span class="analytics-stat-label">Quality</span>
+            <strong>@Pct(overall.QualityPercent, "0.0")</strong>
+            <span class="analytics-stat-note">@Num(overall.RejectedProductionCount) rejected</span>
+        </div>
+        <div class="analytics-stat">
+            <span class="analytics-stat-label">Recorded downtime</span>
+            <strong>@Num(overall.DowntimeMinutes) <small>min</small></strong>
+            <span class="analytics-stat-note">@Pct(overall.DowntimeSharePercent) of planned time</span>
+        </div>
+    </div>
+
+    <div class="source-strip">
+        <span class="source-strip-badge source-strip-badge--sample @(Model.IncludesSampleData ? "" : "is-hidden")">Includes sample data</span>
+        <span class="source-strip-badge source-strip-badge--entered @(Model.IncludesEnteredRecords ? "" : "is-hidden")">Includes session records</span>
+        <span>@Model.EvaluatedMachineShifts machine-shift row(s) evaluated. Sample and session records are never mixed inside one date/shift calculation.</span>
+    </div>
+
+    <div class="section-heading section-heading--spaced">
+        <div class="section-heading-copy">
+            <h2>OEE and A/P/Q trends</h2>
+            <p>All buckets are calculated from summed time and count inputs, not by averaging percentages</p>
+        </div>
+        <span class="section-note">
+            <svg class="icon" aria-hidden="true"><use href="#icon-target"></use></svg>
+            Demo target @Pct(Model.Targets.OeeTargetPercent, "0.#")
+        </span>
+    </div>
+
+    <div class="trend-grid">
+        @foreach (var trend in new[]
+        {
+            ("Daily", "Daily trend", Model.DailyTrend, "trendDailyChart"),
+            ("Weekly", "Weekly trend", Model.WeeklyTrend, "trendWeeklyChart"),
+            ("Monthly", "Monthly trend", Model.MonthlyTrend, "trendMonthlyChart")
+        })
+        {
+            <section class="panel-card chart-panel chart-panel--compact" aria-labelledby="@(trend.Item4)-title">
+                <div class="panel-heading">
+                    <div>
+                        <h2 id="@(trend.Item4)-title">@trend.Item2</h2>
+                        <p>@trend.Item3.Count bucket(s) · OEE, Availability, Performance and Quality</p>
+                    </div>
+                    <span class="panel-chip panel-chip--muted">@trend.Item1</span>
+                </div>
+                @if (trend.Item3.Count > 0)
+                {
+                    <div class="chart-canvas chart-canvas--trend">
+                        <canvas id="@trend.Item4" role="img"
+                                aria-label="@trend.Item2 line chart of OEE, availability, performance and quality"></canvas>
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-empty">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-chart"></use></svg>
+                        <span>No buckets in the selected range.</span>
+                    </div>
+                }
+            </section>
+        }
+    </div>
+
+    <div class="section-heading section-heading--spaced">
+        <div class="section-heading-copy">
+            <h2>Comparisons</h2>
+            <p>Machine and shift rankings use the same filtered date range</p>
+        </div>
+    </div>
+
+    <div class="comparison-grid">
+        <section class="panel-card table-panel" aria-labelledby="machine-comparison-title">
+            <div class="panel-heading panel-heading--table">
+                <div>
+                    <h2 id="machine-comparison-title">Machine comparison</h2>
+                    <p>@Model.MachineComparison.Count machine(s), highest OEE first</p>
+                </div>
+            </div>
+            @if (Model.MachineComparison.Count == 0)
+            {
+                <div class="empty-state empty-state--compact">
+                    <h3>No machine rows</h3>
+                    <p>No machine-shift records match this filter.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="machine-table data-table comparison-table">
+                        <caption class="visually-hidden">Machine OEE comparison for the selected filters.</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Machine</th>
+                                <th scope="col" class="num">OEE</th>
+                                <th scope="col" class="num">Availability</th>
+                                <th scope="col" class="num">Performance</th>
+                                <th scope="col" class="num">Quality</th>
+                                <th scope="col" class="num">Total output</th>
+                                <th scope="col" class="num">Rejected</th>
+                                <th scope="col" class="num">Downtime</th>
+                                <th scope="col">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.MachineComparison)
+                            {
+                                var modifier = row.Rating.ToCssModifier();
+                                <tr>
+                                    <td>
+                                        <span class="table-primary">@row.Machine.MachineName</span>
+                                        <span class="table-secondary">@row.Machine.MachineCode · @row.Machine.ProductionLine</span>
+                                    </td>
+                                    <td class="num"><span class="oee-score oee-score--@modifier">@Pct(row.Metrics.OeePercent, "0.00")</span></td>
+                                    <td class="num">@Pct(row.Metrics.AvailabilityPercent)</td>
+                                    <td class="num">@Pct(row.Metrics.PerformancePercent)</td>
+                                    <td class="num">@Pct(row.Metrics.QualityPercent)</td>
+                                    <td class="num">@Num(row.Metrics.TotalProductionCount)</td>
+                                    <td class="num">@Num(row.Metrics.RejectedProductionCount)</td>
+                                    <td class="num">@Num(row.Metrics.DowntimeMinutes) min</td>
+                                    <td>
+                                        <span class="status-pill status-pill--@modifier">
+                                            <span class="status-pill-dot" aria-hidden="true"></span>
+                                            @row.StatusLabel
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="panel-card table-panel" aria-labelledby="shift-comparison-title">
+            <div class="panel-heading panel-heading--table">
+                <div>
+                    <h2 id="shift-comparison-title">Shift comparison</h2>
+                    <p>@Model.ShiftComparison.Count shift(s) in the selected range</p>
+                </div>
+            </div>
+            @if (Model.ShiftComparison.Count == 0)
+            {
+                <div class="empty-state empty-state--compact">
+                    <h3>No shift rows</h3>
+                    <p>No shift records match this filter.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="machine-table data-table comparison-table">
+                        <caption class="visually-hidden">Shift OEE comparison for the selected filters.</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Shift</th>
+                                <th scope="col">Window</th>
+                                <th scope="col" class="num">OEE</th>
+                                <th scope="col" class="num">A</th>
+                                <th scope="col" class="num">P</th>
+                                <th scope="col" class="num">Q</th>
+                                <th scope="col" class="num">Output</th>
+                                <th scope="col" class="num">Rejected</th>
+                                <th scope="col" class="num">Downtime</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.ShiftComparison)
+                            {
+                                var modifier = row.Rating.ToCssModifier();
+                                <tr>
+                                    <td><span class="table-primary">@row.Shift.ShiftName</span><span class="table-secondary">@row.MachineCount machine(s)</span></td>
+                                    <td>@row.Shift.Window</td>
+                                    <td class="num"><span class="oee-score oee-score--@modifier">@Pct(row.Metrics.OeePercent, "0.00")</span></td>
+                                    <td class="num">@Pct(row.Metrics.AvailabilityPercent)</td>
+                                    <td class="num">@Pct(row.Metrics.PerformancePercent)</td>
+                                    <td class="num">@Pct(row.Metrics.QualityPercent)</td>
+                                    <td class="num">@Num(row.Metrics.TotalProductionCount)</td>
+                                    <td class="num">@Num(row.Metrics.RejectedProductionCount)</td>
+                                    <td class="num">@Num(row.Metrics.DowntimeMinutes) min</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+
+    <div class="section-heading section-heading--spaced">
+        <div class="section-heading-copy">
+            <h2>Production analysis &amp; target achievement</h2>
+            <p>Demonstration targets are not official company targets</p>
+        </div>
+    </div>
+
+    <div class="production-analysis-grid">
+        @if (production is not null)
+        {
+            <section class="panel-card analytics-panel" aria-labelledby="production-analysis-title">
+                <div class="panel-heading">
+                    <div>
+                        <h2 id="production-analysis-title">Production analysis</h2>
+                        <p>@production.TargetBasis</p>
+                    </div>
+                    <span class="status-pill status-pill--@production.Status.ToCssModifier()">
+                        <span class="status-pill-dot" aria-hidden="true"></span>
+                        @production.StatusLabel
+                    </span>
+                </div>
+                <div class="production-analysis-body">
+                    <div class="production-donut-copy">
+                        <span class="analytics-stat-label">Actual output</span>
+                        <strong>@Num(production.TotalProductionCount) <small>units</small></strong>
+                        <span>Target @Num(production.TargetUnits) units · @Pct(production.AchievementPercent, "0.0") achieved</span>
+                    </div>
+                    <dl class="metric-list">
+                        <div><dt>Good units</dt><dd>@Num(production.GoodProductionCount)</dd></div>
+                        <div><dt>Rejected units</dt><dd>@Num(production.RejectedProductionCount)</dd></div>
+                        <div><dt>Rejection rate</dt><dd>@Pct(production.RejectionPercent, "0.00")</dd></div>
+                        <div><dt>Weighted OEE</dt><dd>@Pct(production.AverageOeePercent, "0.00")</dd></div>
+                        <div><dt>Difference to target</dt><dd class="@(production.DifferenceUnits < 0 ? "is-negative" : "is-positive")">@Num(production.DifferenceUnits) units</dd></div>
+                        <div><dt>Machine-shift rows</dt><dd>@Num(production.EvaluatedMachineShifts)</dd></div>
+                    </dl>
+                </div>
+            </section>
+
+            <section class="panel-card analytics-panel" aria-labelledby="target-comparison-title">
+                <div class="panel-heading">
+                    <div>
+                        <h2 id="target-comparison-title">Target comparison</h2>
+                        <p>Session demonstration targets compared with calculated actuals</p>
+                    </div>
+                    <span class="panel-chip">Demo targets</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="machine-table data-table target-table">
+                        <caption class="visually-hidden">Target versus actual values for the selected filters.</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Metric</th>
+                                <th scope="col" class="num">Target</th>
+                                <th scope="col" class="num">Actual</th>
+                                <th scope="col" class="num">Difference</th>
+                                <th scope="col" class="num">Achievement</th>
+                                <th scope="col">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in Model.TargetComparison)
+                            {
+                                var modifier = row.Status.ToCssModifier();
+                                var format = row.Decimals == 0 ? "N0" : "N2";
+                                <tr>
+                                    <td>
+                                        <span class="table-primary">@row.MetricName</span>
+                                        <span class="table-secondary">@row.Basis</span>
+                                    </td>
+                                    <td class="num">@Num(row.TargetValue, format) @row.Unit</td>
+                                    <td class="num">@Num(row.ActualValue, format) @row.Unit</td>
+                                    <td class="num">@Num(row.Difference, format) @row.Unit</td>
+                                    <td class="num">@Pct(row.AchievementPercent, "0.0")</td>
+                                    <td>
+                                        <span class="status-pill status-pill--@modifier">
+                                            <span class="status-pill-dot" aria-hidden="true"></span>
+                                            @row.StatusLabel
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+    </div>
+
+    @if (Model.LossAnalysis is { } losses)
+    {
+        <div class="section-heading section-heading--spaced">
+            <div class="section-heading-copy">
+                <h2>Loss analysis</h2>
+                <p>Recorded downtime is separated from calculated time estimates</p>
+            </div>
+            <span class="section-note section-note--subtle">
+                <svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg>
+                Largest: @(losses.LargestCategory?.Name ?? "None")
+            </span>
+        </div>
+
+        <div class="loss-summary-strip">
+            <div class="loss-summary-card">
+                <span>Total quantified loss</span>
+                <strong>@Num(losses.TotalLossMinutes, "N1") min</strong>
+            </div>
+            <div class="loss-summary-card loss-summary-card--recorded">
+                <span>Recorded</span>
+                <strong>@Num(losses.RecordedLossMinutes, "N1") min</strong>
+            </div>
+            <div class="loss-summary-card loss-summary-card--estimated">
+                <span>Estimated</span>
+                <strong>@Num(losses.EstimatedLossMinutes, "N1") min</strong>
+            </div>
+            @if (losses.LargestItem is { } largest)
+            {
+                <div class="loss-summary-card loss-summary-card--wide">
+                    <span>Largest single contributor</span>
+                    <strong>@largest.LossType</strong>
+                    <small>@Num(largest.Minutes, "N1") min · @Pct(largest.ContributionPercent, "0.0") of quantified loss</small>
+                </div>
+            }
+        </div>
+
+        <div class="loss-category-grid">
+            @foreach (var category in losses.Categories)
+            {
+                <section class="panel-card loss-category-card" aria-labelledby="loss-@category.Key-title">
+                    <div class="panel-heading">
+                        <div>
+                            <h2 id="loss-@category.Key-title">@category.Name</h2>
+                            <p>@Pct(category.ContributionPercent, "0.0") of total quantified loss</p>
+                        </div>
+                        <span class="panel-chip panel-chip--strong">@Num(category.TotalMinutes, "N1") min</span>
+                    </div>
+                    <div class="loss-category-split">
+                        <span>Recorded @Num(category.RecordedMinutes, "N0") min</span>
+                        <span>Estimated @Num(category.EstimatedMinutes, "N0") min</span>
+                    </div>
+                    @if (category.Items.Count == 0)
+                    {
+                        <div class="empty-state empty-state--compact">
+                            <p>No loss in this category for the selected filters.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <ul class="loss-item-list">
+                            @foreach (var item in category.Items)
+                            {
+                                <li>
+                                    <div class="loss-item-head">
+                                        <span class="loss-item-name">@item.LossType</span>
+                                        <span class="loss-item-value">@Num(item.Minutes, "N1") min</span>
+                                    </div>
+                                    <div class="loss-meta-line">
+                                        <span class="loss-source-tag @(item.IsEstimated ? "loss-source-tag--estimated" : "loss-source-tag--recorded")">
+                                            @(item.IsEstimated ? "Estimated" : "Recorded")
+                                        </span>
+                                        <span>@Pct(item.ContributionPercent, "0.0") of quantified loss · @Pct(item.PlannedTimePercent, "0.0") of planned time</span>
+                                        @if (item.EstimatedQuantity is { } quantity)
+                                        {
+                                            <span>@Num(quantity) @item.QuantityUnit</span>
+                                        }
+                                    </div>
+                                    <p class="loss-description">@item.Description</p>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+            }
+        </div>
+
+        <section class="panel-card table-panel" aria-labelledby="machine-loss-title">
+            <div class="panel-heading panel-heading--table">
+                <div>
+                    <h2 id="machine-loss-title">Machine-wise loss breakdown</h2>
+                    <p>Quantified availability, performance and quality minutes by machine</p>
+                </div>
+            </div>
+            @if (losses.MachineRows.Count == 0)
+            {
+                <div class="empty-state empty-state--compact">
+                    <h3>No machine loss rows</h3>
+                    <p>No machine-shift records match the selected filters.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="machine-table data-table">
+                        <caption class="visually-hidden">Machine-wise quantified OEE loss breakdown.</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Machine</th>
+                                <th scope="col" class="num">Availability loss</th>
+                                <th scope="col" class="num">Performance loss</th>
+                                <th scope="col" class="num">Quality loss</th>
+                                <th scope="col" class="num">Total</th>
+                                <th scope="col">Largest contributor</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in losses.MachineRows)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="table-primary">@row.Machine.MachineName</span>
+                                        <span class="table-secondary">@row.Machine.MachineCode</span>
+                                    </td>
+                                    <td class="num">@Num(row.AvailabilityMinutes, "N1") min</td>
+                                    <td class="num">@Num(row.PerformanceMinutes, "N1") min</td>
+                                    <td class="num">@Num(row.QualityMinutes, "N1") min</td>
+                                    <td class="num"><strong>@Num(row.TotalMinutes, "N1") min</strong></td>
+                                    <td>@row.TopContributor</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            <div class="panel-note">
+                <svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg>
+                <span>@losses.MethodologyNote</span>
+            </div>
+        </section>
+    }
+
+    <section class="panel-card target-editor" aria-labelledby="target-editor-title">
+        <div class="panel-heading">
+            <div>
+                <h2 id="target-editor-title">Configurable demonstration targets</h2>
+                <p>These values start from configuration and are stored in memory for this session only. They are not official company targets.</p>
+            </div>
+            <span class="panel-chip panel-chip--muted">
+                Last updated: @(Model.Targets.LastUpdatedAt?.ToLocalTime().ToString("dd MMM HH:mm", CultureInfo.InvariantCulture) ?? "configuration default")
+            </span>
+        </div>
+        <form method="post" asp-controller="Analytics" asp-action="UpdateTargets" class="management-form target-form">
+            <input type="hidden" name="startDate" value="@startValue" />
+            <input type="hidden" name="endDate" value="@endValue" />
+            <input type="hidden" name="machineId" value="@Model.MachineId" />
+            <input type="hidden" name="shiftId" value="@Model.ShiftId" />
+            <div class="form-grid form-grid--three">
+                <div class="form-field">
+                    <label class="form-label" for="target-oee">OEE target (%)</label>
+                    <input class="form-control" id="target-oee" name="OeeTargetPercent" type="number" step="0.1" min="0.01" max="100"
+                           value="@Model.Targets.OeeTargetPercent.ToString("0.##", CultureInfo.InvariantCulture)" required />
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="target-availability">Availability target (%)</label>
+                    <input class="form-control" id="target-availability" name="AvailabilityTargetPercent" type="number" step="0.1" min="0.01" max="100"
+                           value="@Model.Targets.AvailabilityTargetPercent.ToString("0.##", CultureInfo.InvariantCulture)" required />
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="target-performance">Performance target (%)</label>
+                    <input class="form-control" id="target-performance" name="PerformanceTargetPercent" type="number" step="0.1" min="0.01" max="100"
+                           value="@Model.Targets.PerformanceTargetPercent.ToString("0.##", CultureInfo.InvariantCulture)" required />
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="target-quality">Quality target (%)</label>
+                    <input class="form-control" id="target-quality" name="QualityTargetPercent" type="number" step="0.1" min="0.01" max="100"
+                           value="@Model.Targets.QualityTargetPercent.ToString("0.##", CultureInfo.InvariantCulture)" required />
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="target-production">Production target (units / machine-shift)</label>
+                    <input class="form-control" id="target-production" name="ProductionTargetUnitsPerMachineShift" type="number" step="1" min="1"
+                           value="@Model.Targets.ProductionTargetUnitsPerMachineShift" required />
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn-app-primary">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-target"></use></svg>
+                    Save session targets
+                </button>
+                <span class="inline-hint">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg>
+                    Restarting the application restores configured defaults.
+                </span>
+            </div>
+        </form>
+    </section>
+}
+
+@section Scripts {
+    @if (Model.IsValid && Model.Overall is not null)
+    {
+        <script id="analytics-data" type="application/json">@Html.Raw(chartsJson)</script>
+        <script src="~/lib/chart.js/chart.umd.min.js" asp-append-version="true"></script>
+        <script src="~/js/analytics.js" asp-append-version="true"></script>
+    }
+}

@@ -1,0 +1,36 @@
+﻿@model ErrorViewModel
+@{
+    ViewData["Title"] = "Dashboard unavailable";
+    ViewData["BreadcrumbTitle"] = "Error";
+}
+
+<section class="error-state" role="alert">
+    <span class="error-icon" aria-hidden="true">
+        <svg class="icon"><use href="#icon-alert-triangle"></use></svg>
+    </span>
+    <div class="eyebrow" style="justify-content: center;">
+        <span class="eyebrow-rule" aria-hidden="true"></span>
+        Request error
+    </div>
+    <h1>Something went wrong</h1>
+    <p>
+        @(string.IsNullOrWhiteSpace(Model.Message)
+            ? "The requested page could not be completed. The demo dataset may be temporarily unavailable."
+            : Model.Message)
+    </p>
+
+    @if (Model.ShowRequestId)
+    {
+        <div class="error-request">Request ID: @Model.RequestId</div>
+    }
+
+    <div class="about-actions">
+        <a class="btn-app-primary" asp-controller="Dashboard" asp-action="Index">
+            Return to dashboard
+            <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+        <a class="btn-app-secondary" asp-controller="Home" asp-action="Index">
+            About this build
+        </a>
+    </div>
+</section>

@@ -1,0 +1,249 @@
+﻿@inject IOptions<DashboardSettings> DashboardOptions
+@inject PerformanceMonitoring.Services.IAlertService AlertInbox
+@{
+    var siteSettings = DashboardOptions.Value;
+    var pageTitle = ViewData["Title"] as string ?? "Industrial Performance Monitoring";
+    var breadcrumbTitle = ViewData["BreadcrumbTitle"] as string ?? "Overview";
+    var activeNav = ViewData["ActiveNav"] as string;
+    var isOverview = string.Equals(activeNav, "overview", StringComparison.OrdinalIgnoreCase);
+    var isMachines = string.Equals(activeNav, "machines", StringComparison.OrdinalIgnoreCase);
+    var isProduction = string.Equals(activeNav, "production", StringComparison.OrdinalIgnoreCase);
+    var isDowntime = string.Equals(activeNav, "downtime", StringComparison.OrdinalIgnoreCase);
+    var isAnalytics = string.Equals(activeNav, "analytics", StringComparison.OrdinalIgnoreCase);
+    var isReports = string.Equals(activeNav, "reports", StringComparison.OrdinalIgnoreCase);
+    var isAlerts = string.Equals(activeNav, "alerts", StringComparison.OrdinalIgnoreCase);
+    var openAlertCount = AlertInbox.CountUnacknowledged();
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Day 4 industrial OEE analytics, loss analysis, alerts and reporting prototype with provider-agnostic repositories and session-only demonstration data." />
+    <meta name="theme-color" content="#081626" />
+    <title>@pageTitle · OEE Pulse</title>
+    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/management.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/day4.css" asp-append-version="true" />
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    @await Html.PartialAsync("_Icons")
+
+    <div class="app-shell">
+        <aside class="app-sidebar" id="appSidebar" aria-label="Primary navigation">
+            <div class="sidebar-head">
+                <a class="brand" asp-controller="Dashboard" asp-action="Index" aria-label="OEE Pulse dashboard">
+                    <img class="brand-mark" src="~/images/oee-mark.svg" alt="" width="42" height="42" />
+                    <span class="brand-copy">
+                        <span class="brand-name">OEE<span class="brand-name-accent">Pulse</span></span>
+                        <span class="brand-tagline">Industrial performance</span>
+                    </span>
+                </a>
+                <button type="button" class="sidebar-close" id="sidebarClose" aria-label="Close navigation">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+                </button>
+            </div>
+
+            <div class="plant-card">
+                <span class="plant-card-icon" aria-hidden="true">
+                    <svg class="icon"><use href="#icon-factory"></use></svg>
+                </span>
+                <span class="plant-card-copy">
+                    <span class="plant-card-kicker">Fictional site</span>
+                    <strong>@siteSettings.PlantName</strong>
+                    <small>@siteSettings.PlantSubtitle</small>
+                </span>
+                <span class="plant-card-badge">DEMO</span>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Dashboard sections">
+                <p class="nav-group-label">Workspace</p>
+
+                <a class="side-nav-link @(isOverview ? "is-active" : null)"
+                   asp-controller="Dashboard"
+                   asp-action="Index"
+                   aria-current="@(isOverview ? "page" : null)">
+                    <span class="side-nav-icon" aria-hidden="true">
+                        <svg class="icon"><use href="#icon-grid"></use></svg>
+                    </span>
+                    <span class="side-nav-text">Overview</span>
+                    @if (isOverview)
+                    {
+                        <span class="side-nav-active-mark" aria-hidden="true"></span>
+                    }
+                </a>
+
+                <a class="side-nav-link @(isMachines ? "is-active" : null)"
+                   asp-controller="Machines"
+                   asp-action="Index"
+                   aria-current="@(isMachines ? "page" : null)">
+                    <span class="side-nav-icon" aria-hidden="true">
+                        <svg class="icon"><use href="#icon-cpu"></use></svg>
+                    </span>
+                    <span class="side-nav-text">Machine Monitoring</span>
+                    @if (isMachines)
+                    {
+                        <span class="side-nav-active-mark" aria-hidden="true"></span>
+                    }
+                </a>
+
+                <a class="side-nav-link @(isProduction ? "is-active" : null)"
+                   asp-controller="Production"
+                   asp-action="Index"
+                   aria-current="@(isProduction ? "page" : null)">
+                    <span class="side-nav-icon" aria-hidden="true">
+                        <svg class="icon"><use href="#icon-cube"></use></svg>
+                    </span>
+                    <span class="side-nav-text">Production Data</span>
+                    @if (isProduction)
+                    {
+                        <span class="side-nav-active-mark" aria-hidden="true"></span>
+                    }
+                </a>
+
+                <a class="side-nav-link @(isDowntime ? "is-active" : null)"
+                   asp-controller="Downtime"
+                   asp-action="Index"
+                   aria-current="@(isDowntime ? "page" : null)">
+                    <span class="side-nav-icon" aria-hidden="true">
+                        <svg class="icon"><use href="#icon-wrench"></use></svg>
+                    </span>
+                    <span class="side-nav-text">Downtime</span>
+                    @if (isDowntime)
+                    {
+                        <span class="side-nav-active-mark" aria-hidden="true"></span>
+                    }
+                </a>
+
+                <a class="side-nav-link @(isAnalytics ? "is-active" : null)"
+                   asp-controller="Analytics"
+                   asp-action="Index"
+                   aria-current="@(isAnalytics ? "page" : null)">
+                    <span class="side-nav-icon" aria-hidden="true">
+                        <svg class="icon"><use href="#icon-chart"></use></svg>
+                    </span>
+                    <span class="side-nav-text">OEE Analytics</span>
+                    @if (isAnalytics)
+                    {
+                        <span class="side-nav-active-mark" aria-hidden="true"></span>
+                    }
+                </a>
+
+                <a class="side-nav-link @(isReports ? "is-active" : null)"
+                   asp-controller="Reports"
+                   asp-action="Index"
+                   aria-current="@(isReports ? "page" : null)">
+                    <span class="side-nav-icon" aria-hidden="true">
+                        <svg class="icon"><use href="#icon-report"></use></svg>
+                    </span>
+                    <span class="side-nav-text">Production Reports</span>
+                    @if (isReports)
+                    {
+                        <span class="side-nav-active-mark" aria-hidden="true"></span>
+                    }
+                </a>
+
+                <p class="nav-group-label nav-group-label--spaced">Operations</p>
+
+                <a class="side-nav-link @(isAlerts ? "is-active" : null)"
+                   asp-controller="Alerts"
+                   asp-action="Index"
+                   aria-current="@(isAlerts ? "page" : null)">
+                    <span class="side-nav-icon" aria-hidden="true">
+                        <svg class="icon"><use href="#icon-bell"></use></svg>
+                    </span>
+                    <span class="side-nav-text">Alerts</span>
+                    @if (openAlertCount > 0)
+                    {
+                        <span class="nav-count" title="@openAlertCount open demonstration alert(s)">@openAlertCount</span>
+                    }
+                    else if (isAlerts)
+                    {
+                        <span class="side-nav-active-mark" aria-hidden="true"></span>
+                    }
+                </a>
+
+                <span class="side-nav-link is-disabled" aria-disabled="true" title="Planned for a later release">
+                    <span class="side-nav-icon" aria-hidden="true">
+                        <svg class="icon"><use href="#icon-settings"></use></svg>
+                    </span>
+                    <span class="side-nav-text">Settings</span>
+                    <span class="soon-tag">Soon</span>
+                </span>
+            </nav>
+
+            <div class="sidebar-foot">
+                <div class="source-card">
+                    <span class="source-card-icon" aria-hidden="true">
+                        <svg class="icon"><use href="#icon-database"></use></svg>
+                    </span>
+                    <span class="source-card-copy">
+                        <span>Data source</span>
+                        <strong>In-memory demonstration</strong>
+                    </span>
+                    <span class="source-card-dot" title="No database connected"></span>
+                </div>
+                <p class="build-label">Prototype <span>·</span> Day 4 <span>·</span> v0.4.0</p>
+            </div>
+        </aside>
+
+        <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+        <div class="app-main">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="topbar-icon-button menu-toggle" id="sidebarToggle"
+                            aria-controls="appSidebar" aria-expanded="false" aria-label="Open navigation">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-menu"></use></svg>
+                    </button>
+                    <div class="topbar-location">
+                        <span class="topbar-eyebrow">@siteSettings.PlantName</span>
+                        <div class="topbar-breadcrumb" aria-label="Breadcrumb">
+                            <span>Operations</span>
+                            <svg class="icon breadcrumb-chevron" aria-hidden="true"><use href="#icon-chevron-right"></use></svg>
+                            <strong>@breadcrumbTitle</strong>
+                        </div>
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <span class="environment-pill">
+                        <span class="environment-pill-dot" aria-hidden="true"></span>
+                        Local demo
+                    </span>
+                    <a class="topbar-icon-button" asp-controller="Home" asp-action="Index"
+                       title="About this prototype" aria-label="About this prototype">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-help"></use></svg>
+                    </a>
+                </div>
+            </header>
+
+            <main class="app-content" id="main-content">
+                @RenderBody()
+            </main>
+
+            <footer class="app-footer">
+                <div class="app-footer-copy">
+                    <strong>OEE Pulse</strong>
+                    <span class="footer-divider" aria-hidden="true"></span>
+                    <span>Day 4 prototype</span>
+                </div>
+                <p class="app-footer-note">
+                    Production, downtime, target, alert-rule and alert records are session-only demonstration data. No database engine, live machine connectivity or external notification service is configured.
+                </p>
+                <a class="app-footer-link" asp-controller="Home" asp-action="Index">
+                    About this build
+                    <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+                </a>
+            </footer>
+        </div>
+    </div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,77 @@
+@model MachineFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+<fieldset class="form-section">
+    <legend>Machine identification</legend>
+    <div class="form-grid form-grid--two">
+        <div class="form-field">
+            <label asp-for="MachineCode" class="form-label"></label>
+            <input asp-for="MachineCode" class="form-control" autocomplete="off"
+                   placeholder="e.g. ASM-03" />
+            <span asp-validation-for="MachineCode" class="field-validation"></span>
+            <small class="form-hint">Unique asset code. Letters, numbers, hyphens and underscores.</small>
+        </div>
+
+        <div class="form-field">
+            <label asp-for="MachineName" class="form-label"></label>
+            <input asp-for="MachineName" class="form-control" autocomplete="off"
+                   placeholder="e.g. Assembly Line 03" />
+            <span asp-validation-for="MachineName" class="field-validation"></span>
+        </div>
+    </div>
+</fieldset>
+
+<fieldset class="form-section">
+    <legend>Plant assignment</legend>
+    <div class="form-grid form-grid--three">
+        <div class="form-field">
+            <label asp-for="Department" class="form-label"></label>
+            <input asp-for="Department" class="form-control" autocomplete="off"
+                   placeholder="e.g. Final Assembly" />
+            <span asp-validation-for="Department" class="field-validation"></span>
+        </div>
+
+        <div class="form-field">
+            <label asp-for="ProductionLine" class="form-label"></label>
+            <input asp-for="ProductionLine" class="form-control" autocomplete="off"
+                   placeholder="e.g. Final Assembly Line" />
+            <span asp-validation-for="ProductionLine" class="field-validation"></span>
+        </div>
+
+        <div class="form-field">
+            <label asp-for="MachineType" class="form-label"></label>
+            <input asp-for="MachineType" class="form-control" autocomplete="off"
+                   placeholder="e.g. Assembly" />
+            <span asp-validation-for="MachineType" class="field-validation"></span>
+        </div>
+    </div>
+</fieldset>
+
+<fieldset class="form-section">
+    <legend>Default calculation basis</legend>
+    <div class="form-grid form-grid--three">
+        <div class="form-field">
+            <label asp-for="PlannedProductionMinutes" class="form-label"></label>
+            <input asp-for="PlannedProductionMinutes" type="number" min="1" max="1440"
+                   step="1" class="form-control" inputmode="numeric" />
+            <span asp-validation-for="PlannedProductionMinutes" class="field-validation"></span>
+            <small class="form-hint">Used as the default when entering production data.</small>
+        </div>
+
+        <div class="form-field">
+            <label asp-for="IdealCycleTimeSeconds" class="form-label"></label>
+            <input asp-for="IdealCycleTimeSeconds" type="number" min="0.01" max="3600"
+                   step="0.01" class="form-control" inputmode="decimal" />
+            <span asp-validation-for="IdealCycleTimeSeconds" class="field-validation"></span>
+        </div>
+
+        <div class="form-field form-field--switch">
+            <div class="form-check form-switch">
+                <input asp-for="IsActive" class="form-check-input" role="switch" />
+                <label asp-for="IsActive" class="form-check-label"></label>
+            </div>
+            <small class="form-hint">Inactive machines are hidden from new production and downtime entry.</small>
+        </div>
+    </div>
+</fieldset>

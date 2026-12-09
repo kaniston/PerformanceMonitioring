@@ -1,0 +1,388 @@
+@model AlertListViewModel
+@{
+    ViewData["Title"] = "Alerts";
+    ViewData["BreadcrumbTitle"] = "Alerts";
+    ViewData["ActiveNav"] = "alerts";
+
+    string Num(double value, string format = "N0") =>
+        value.ToString(format, CultureInfo.InvariantCulture);
+    var severityOptions = Enum.GetValues<AlertSeverity>();
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var dateRangeInvalid = Model.FromDate.HasValue && Model.ToDate.HasValue && Model.FromDate > Model.ToDate;
+}
+
+<header class="page-heading">
+    <div class="page-heading-main">
+        <div class="eyebrow">
+            <span class="eyebrow-rule" aria-hidden="true"></span>
+            Day 4 · Operations
+        </div>
+        <div class="page-title-row">
+            <h1>Alert centre</h1>
+            <span class="sample-badge sample-badge--inactive">
+                <span class="sample-badge-dot" aria-hidden="true"></span>
+                Session-only demonstration
+            </span>
+        </div>
+        <p class="page-subtitle">
+            Configurable threshold alerts generated on demand from calculated machine-shift metrics.
+            No email, SMS, webhook or external notification is sent.
+        </p>
+        <div class="page-meta">
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-bell"></use></svg>
+                <span>@Model.TotalCount alert(s) in the current filter</span>
+            </span>
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-alert-triangle"></use></svg>
+                <span>@Model.OpenCount open</span>
+            </span>
+            <span class="meta-chip meta-chip--filter">
+                <svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg>
+                <span>@Model.Rules.ThresholdBasis</span>
+            </span>
+        </div>
+    </div>
+</header>
+
+<partial name="_FlashMessages" />
+
+<div class="alert-stat-grid" aria-label="Alert summary">
+    <div class="alert-stat">
+        <span>Total filtered</span>
+        <strong>@Num(Model.TotalCount)</strong>
+    </div>
+    <div class="alert-stat alert-stat--open">
+        <span>Open</span>
+        <strong>@Num(Model.OpenCount)</strong>
+    </div>
+    <div class="alert-stat alert-stat--critical">
+        <span>Critical</span>
+        <strong>@Num(Model.CriticalCount)</strong>
+    </div>
+    <div class="alert-stat alert-stat--warning">
+        <span>Warning</span>
+        <strong>@Num(Model.WarningCount)</strong>
+    </div>
+    <div class="alert-stat alert-stat--info">
+        <span>Information</span>
+        <strong>@Num(Model.InformationCount)</strong>
+    </div>
+</div>
+
+<div class="alert-tools-grid">
+    <section class="panel-card alert-evaluate" aria-labelledby="evaluate-title">
+        <div class="panel-heading">
+            <div>
+                <h2 id="evaluate-title">Evaluate alerts</h2>
+                <p>Run the configured rules for one production date and shift. Duplicate open conditions are suppressed.</p>
+            </div>
+        </div>
+        <form method="post" asp-controller="Alerts" asp-action="Evaluate" class="management-form alert-evaluate-form">
+            <input type="hidden" name="machineId" value="@Model.MachineId" />
+            <input type="hidden" name="severity" value="@Model.Severity" />
+            <input type="hidden" name="fromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+            <input type="hidden" name="toDate" value="@Model.ToDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+            <input type="hidden" name="acknowledged" value="@Model.Acknowledged" />
+            <input type="hidden" name="shiftId" value="@Model.ShiftId" />
+            <div class="form-grid form-grid--three">
+                <div class="form-field">
+                    <label class="form-label" for="evaluation-date">Production date</label>
+                    <input class="form-control" id="evaluation-date" name="evaluationDate" type="date"
+                           value="@Model.EvaluationDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" required />
+                </div>
+                <div class="form-field">
+                    <label class="form-label" for="evaluation-shift">Shift</label>
+                    <select class="form-select" id="evaluation-shift" name="evaluationShiftId">
+                        <option value="">All active shifts</option>
+                        @foreach (var shift in Model.ShiftOptions)
+                        {
+                            <option value="@shift.Id" selected="@(string.Equals(shift.Id, Model.EvaluationShiftId, StringComparison.OrdinalIgnoreCase))">
+                                @shift.ShiftName · @shift.Window
+                            </option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn-app-primary" @(Model.Rules.AlertsEnabled ? null : "disabled")>
+                    <svg class="icon" aria-hidden="true"><use href="#icon-activity"></use></svg>
+                    Evaluate selected date
+                </button>
+                @if (!Model.Rules.AlertsEnabled)
+                {
+                    <span class="inline-hint">Evaluation is disabled in the rules below.</span>
+                }
+                else
+                {
+                    <span class="inline-hint">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg>
+                        This is an explicit check, not live monitoring.
+                    </span>
+                }
+            </div>
+        </form>
+    </section>
+
+    <section class="panel-card alert-rules" aria-labelledby="rules-title">
+        <details>
+            <summary class="alert-rules-summary">
+                <span>
+                    <strong id="rules-title">Alert rules</strong>
+                    <small>Edit thresholds for this session only</small>
+                </span>
+                <span class="panel-chip">@(Model.Rules.AlertsEnabled ? "Enabled" : "Disabled")</span>
+            </summary>
+            <form method="post" asp-controller="Alerts" asp-action="UpdateRules" class="management-form alert-rules-form">
+                <div class="form-field form-field--switch">
+                    <label class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="AlertsEnabled" value="true" checked="@Model.Rules.AlertsEnabled" />
+                        <span class="form-check-label">Enable evaluation</span>
+                    </label>
+                </div>
+                <fieldset class="form-section">
+                    <legend>Higher-is-better thresholds (%)</legend>
+                    <div class="rule-grid">
+                        <div class="rule-header"></div>
+                        <div class="rule-header">Warning below</div>
+                        <div class="rule-header">Critical below</div>
+
+                        <label class="form-label" for="rule-oee-warning">OEE</label>
+                        <input class="form-control" id="rule-oee-warning" name="OeeWarningPercent" type="number" step="0.1" min="0" max="100" value="@Model.Rules.OeeWarningPercent.ToString("0.##", CultureInfo.InvariantCulture)" />
+                        <input class="form-control" name="OeeCriticalPercent" type="number" step="0.1" min="0" max="100" aria-label="OEE critical threshold" value="@Model.Rules.OeeCriticalPercent.ToString("0.##", CultureInfo.InvariantCulture)" />
+
+                        <label class="form-label" for="rule-availability-warning">Availability</label>
+                        <input class="form-control" id="rule-availability-warning" name="AvailabilityWarningPercent" type="number" step="0.1" min="0" max="100" value="@Model.Rules.AvailabilityWarningPercent.ToString("0.##", CultureInfo.InvariantCulture)" />
+                        <input class="form-control" name="AvailabilityCriticalPercent" type="number" step="0.1" min="0" max="100" aria-label="Availability critical threshold" value="@Model.Rules.AvailabilityCriticalPercent.ToString("0.##", CultureInfo.InvariantCulture)" />
+
+                        <label class="form-label" for="rule-performance-warning">Performance</label>
+                        <input class="form-control" id="rule-performance-warning" name="PerformanceWarningPercent" type="number" step="0.1" min="0" max="100" value="@Model.Rules.PerformanceWarningPercent.ToString("0.##", CultureInfo.InvariantCulture)" />
+                        <input class="form-control" name="PerformanceCriticalPercent" type="number" step="0.1" min="0" max="100" aria-label="Performance critical threshold" value="@Model.Rules.PerformanceCriticalPercent.ToString("0.##", CultureInfo.InvariantCulture)" />
+
+                        <label class="form-label" for="rule-quality-warning">Quality</label>
+                        <input class="form-control" id="rule-quality-warning" name="QualityWarningPercent" type="number" step="0.1" min="0" max="100" value="@Model.Rules.QualityWarningPercent.ToString("0.##", CultureInfo.InvariantCulture)" />
+                        <input class="form-control" name="QualityCriticalPercent" type="number" step="0.1" min="0" max="100" aria-label="Quality critical threshold" value="@Model.Rules.QualityCriticalPercent.ToString("0.##", CultureInfo.InvariantCulture)" />
+                    </div>
+                </fieldset>
+                <fieldset class="form-section">
+                    <legend>Higher-is-worse thresholds</legend>
+                    <div class="rule-grid">
+                        <div class="rule-header"></div>
+                        <div class="rule-header">Warning above</div>
+                        <div class="rule-header">Critical above</div>
+
+                        <label class="form-label" for="rule-downtime-warning">Downtime (min)</label>
+                        <input class="form-control" id="rule-downtime-warning" name="DowntimeWarningMinutes" type="number" step="1" min="1" value="@Model.Rules.DowntimeWarningMinutes" />
+                        <input class="form-control" name="DowntimeCriticalMinutes" type="number" step="1" min="1" aria-label="Downtime critical minutes" value="@Model.Rules.DowntimeCriticalMinutes" />
+
+                        <label class="form-label" for="rule-rejection-warning">Rejection (%)</label>
+                        <input class="form-control" id="rule-rejection-warning" name="RejectionWarningPercent" type="number" step="0.1" min="0" max="100" value="@Model.Rules.RejectionWarningPercent.ToString("0.##", CultureInfo.InvariantCulture)" />
+                        <input class="form-control" name="RejectionCriticalPercent" type="number" step="0.1" min="0" max="100" aria-label="Rejection critical percent" value="@Model.Rules.RejectionCriticalPercent.ToString("0.##", CultureInfo.InvariantCulture)" />
+                    </div>
+                </fieldset>
+                <div class="form-actions">
+                    <button type="submit" class="btn-app-primary">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+                        Save session rules
+                    </button>
+                    <span class="inline-hint">Rules are not persisted and are not official company thresholds.</span>
+                </div>
+            </form>
+        </details>
+    </section>
+</div>
+
+<form method="get" asp-controller="Alerts" asp-action="Index" class="dashboard-filter alert-filter"
+      role="search" aria-label="Filter alerts by machine, severity, date range, shift and status">
+    <div class="filter-group">
+        <label class="filter-label" for="alert-machine">Machine</label>
+        <select class="form-select" id="alert-machine" name="machineId">
+            <option value="">All machines</option>
+            @foreach (var machine in Model.MachineOptions)
+            {
+                <option value="@machine.Id" selected="@(string.Equals(machine.Id, Model.MachineId, StringComparison.OrdinalIgnoreCase))">
+                    @machine.MachineCode · @machine.MachineName
+                </option>
+            }
+        </select>
+    </div>
+    <div class="filter-group">
+        <label class="filter-label" for="alert-severity">Severity</label>
+        <select class="form-select" id="alert-severity" name="severity">
+            <option value="">All severities</option>
+            @foreach (var item in severityOptions)
+            {
+                <option value="@item" selected="@(Model.Severity == item)">@item.ToDisplayName()</option>
+            }
+        </select>
+    </div>
+    <div class="filter-group">
+        <label class="filter-label" for="alert-shift">Shift</label>
+        <select class="form-select" id="alert-shift" name="shiftId">
+            <option value="">All shifts</option>
+            @foreach (var shift in Model.ShiftOptions)
+            {
+                <option value="@shift.Id" selected="@(string.Equals(shift.Id, Model.ShiftId, StringComparison.OrdinalIgnoreCase))">
+                    @shift.ShiftName
+                </option>
+            }
+        </select>
+    </div>
+    <div class="filter-group filter-group--date">
+        <label class="filter-label" for="alert-from">From date</label>
+        <input type="date" class="form-control" id="alert-from" name="fromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+    </div>
+    <div class="filter-group filter-group--date">
+        <label class="filter-label" for="alert-to">To date</label>
+        <input type="date" class="form-control" id="alert-to" name="toDate" value="@Model.ToDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+    </div>
+    <div class="filter-group">
+        <label class="filter-label" for="alert-status">Status</label>
+        <select class="form-select" id="alert-status" name="acknowledged">
+            <option value="all" selected="@(Model.Acknowledged == "all")">All statuses</option>
+            <option value="open" selected="@(Model.Acknowledged == "open")">Open only</option>
+            <option value="acknowledged" selected="@(Model.Acknowledged == "acknowledged")">Acknowledged only</option>
+        </select>
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="btn-filter">
+            <svg class="icon" aria-hidden="true"><use href="#icon-filter"></use></svg>
+            Apply filters
+        </button>
+        <a class="btn-filter-reset" asp-controller="Alerts" asp-action="Index">Reset</a>
+    </div>
+</form>
+
+@if (dateRangeInvalid)
+{
+    <div class="alert alert-warning flash-message" role="alert">
+        <svg class="icon flash-message-icon" aria-hidden="true"><use href="#icon-alert-triangle"></use></svg>
+        <span class="flash-message-copy">From date is after to date, so the date filter cannot match any alerts. Correct the range and apply again.</span>
+    </div>
+}
+
+<section class="panel-card table-panel" aria-labelledby="alert-table-title">
+    <div class="panel-heading panel-heading--table">
+        <div>
+            <h2 id="alert-table-title">Generated alerts</h2>
+            <p>@Model.TotalCount alert(s) · page @Model.Page of @Model.TotalPages</p>
+        </div>
+        <span class="panel-chip panel-chip--muted">Newest first</span>
+    </div>
+
+    @if (Model.Alerts.Count == 0)
+    {
+        <div class="empty-state">
+            <span class="empty-state-icon" aria-hidden="true">
+                <svg class="icon"><use href="#icon-bell"></use></svg>
+            </span>
+            <h3>No alerts match this filter</h3>
+            <p>Evaluate a production date above, or clear the filters to see alerts already generated in this session.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="machine-table data-table alert-table">
+                <caption>Demonstration alerts generated on demand in this application session.</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Severity</th>
+                        <th scope="col">Machine</th>
+                        <th scope="col">Condition</th>
+                        <th scope="col" class="num">Actual</th>
+                        <th scope="col" class="num">Threshold</th>
+                        <th scope="col">Production date</th>
+                        <th scope="col">Shift</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="col-actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var alert in Model.Alerts)
+                    {
+                        <tr>
+                            <td>
+                                <span class="status-pill status-pill--@alert.Severity.ToCssModifier()">
+                                    <span class="status-pill-dot" aria-hidden="true"></span>
+                                    @alert.Severity.ToDisplayName()
+                                </span>
+                            </td>
+                            <td>
+                                <span class="table-primary">@alert.MachineName</span>
+                                <span class="table-secondary">@alert.MachineCode · @alert.DataSourceLabel</span>
+                            </td>
+                            <td>
+                                <span class="table-primary">@alert.Type.ToDisplayName()</span>
+                                <span class="table-secondary">@alert.Message</span>
+                            </td>
+                            <td class="num">@Num(alert.ActualValue, alert.MetricUnit == "%" ? "N2" : "N0") @alert.MetricUnit</td>
+                            <td class="num">@Num(alert.ThresholdValue, alert.MetricUnit == "%" ? "N2" : "N0") @alert.MetricUnit</td>
+                            <td>@alert.ProductionDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</td>
+                            <td>@alert.ShiftName</td>
+                            <td>
+                                @if (alert.IsAcknowledged)
+                                {
+                                    <span class="alert-status alert-status--acknowledged">
+                                        <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+                                        Acknowledged
+                                    </span>
+                                    <span class="table-secondary">@alert.AcknowledgedAt?.ToLocalTime().ToString("dd MMM HH:mm", CultureInfo.InvariantCulture)</span>
+                                }
+                                else
+                                {
+                                    <span class="alert-status alert-status--open">Open</span>
+                                }
+                            </td>
+                            <td class="col-actions">
+                                <div class="row-actions">
+                                    <a class="row-action" asp-controller="Alerts" asp-action="Details" asp-route-id="@alert.Id">Details</a>
+                                    @if (!alert.IsAcknowledged)
+                                    {
+                                        <form method="post" asp-controller="Alerts" asp-action="Acknowledge" class="inline-form">
+                                            <input type="hidden" name="id" value="@alert.Id" />
+                                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                            <button type="submit" class="row-action row-action--button">Acknowledge</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="pagination-bar" aria-label="Alert pages">
+                @if (Model.Page > 1)
+                {
+                    <a class="pagination-link" asp-controller="Alerts" asp-action="Index"
+                       asp-route-machineId="@Model.MachineId" asp-route-severity="@Model.Severity"
+                       asp-route-fromDate="@Model.FromDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                       asp-route-toDate="@Model.ToDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                       asp-route-acknowledged="@Model.Acknowledged" asp-route-shiftId="@Model.ShiftId"
+                       asp-route-page="@(Model.Page - 1)">Previous</a>
+                }
+                <span class="pagination-status">Page @Model.Page of @Model.TotalPages</span>
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="pagination-link" asp-controller="Alerts" asp-action="Index"
+                       asp-route-machineId="@Model.MachineId" asp-route-severity="@Model.Severity"
+                       asp-route-fromDate="@Model.FromDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                       asp-route-toDate="@Model.ToDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                       asp-route-acknowledged="@Model.Acknowledged" asp-route-shiftId="@Model.ShiftId"
+                       asp-route-page="@(Model.Page + 1)">Next</a>
+                }
+            </nav>
+        }
+    }
+    <div class="panel-note">
+        <svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg>
+        <span>
+            Alerts and rule edits are held in memory. Restarting the application clears them, and no audit trail is persisted.
+            No email, SMS, webhook or other external notification is sent.
+        </span>
+    </div>
+</section>

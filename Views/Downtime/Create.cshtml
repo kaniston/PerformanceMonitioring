@@ -1,0 +1,185 @@
+@model DowntimeEntryViewModel
+@{
+    ViewData["Title"] = "Downtime Data Entry";
+    ViewData["BreadcrumbTitle"] = "Downtime Data Entry";
+    ViewData["ActiveNav"] = "downtime";
+    var today = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
+
+<header class="page-heading">
+    <div class="page-heading-main">
+        <div class="eyebrow">
+            <span class="eyebrow-rule" aria-hidden="true"></span>
+            Day 3 · Downtime data management
+        </div>
+        <div class="page-title-row">
+            <h1>Record downtime</h1>
+            <span class="sample-badge sample-badge--entered">
+                <span class="sample-badge-dot" aria-hidden="true"></span>
+                Session-only demonstration
+            </span>
+        </div>
+        <p class="page-subtitle">
+            Capture a loss event with an overnight-aware start and end time. Duration is calculated on the server.
+        </p>
+        <div class="page-meta">
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-wrench"></use></svg>
+                <span>Downtime analytics categories</span>
+            </span>
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-shield-check"></use></svg>
+                <span>Overlap protection</span>
+            </span>
+        </div>
+    </div>
+    <div class="page-heading-actions">
+        <a class="btn-app-secondary" asp-controller="Downtime" asp-action="Index">
+            <svg class="icon" aria-hidden="true"><use href="#icon-report"></use></svg>
+            View session records
+        </a>
+        <a class="btn-app-primary" asp-controller="Dashboard" asp-action="Index">
+            Dashboard
+            <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+    </div>
+</header>
+
+<partial name="_FlashMessages" />
+
+<div class="management-grid">
+    <section class="panel-card form-panel" aria-labelledby="downtime-form-title">
+        <div class="panel-heading">
+            <div>
+                <h2 id="downtime-form-title">Downtime entry</h2>
+                <p>All required fields are validated again on the server.</p>
+            </div>
+            <span class="panel-chip panel-chip--muted">One event per time range</span>
+        </div>
+
+        <form asp-controller="Downtime" asp-action="Create" method="post" class="management-form" data-downtime-form>
+            <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+            <fieldset class="form-section">
+                <legend>Asset and production period</legend>
+                <div class="form-grid form-grid--three">
+                    <div class="form-field">
+                        <label asp-for="MachineId" class="form-label"></label>
+                        <select asp-for="MachineId" asp-items="Model.MachineOptions" class="form-select">
+                            <option value="">Select a machine</option>
+                        </select>
+                        <span asp-validation-for="MachineId" class="field-validation"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label asp-for="ProductionDate" class="form-label"></label>
+                        <input asp-for="ProductionDate" type="date" class="form-control"
+                               max="@today" asp-format="{0:yyyy-MM-dd}" />
+                        <span asp-validation-for="ProductionDate" class="field-validation"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label asp-for="ShiftId" class="form-label"></label>
+                        <select asp-for="ShiftId" asp-items="Model.ShiftOptions" class="form-select">
+                            <option value="">Select a shift</option>
+                        </select>
+                        <span asp-validation-for="ShiftId" class="field-validation"></span>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+                <legend>Loss event</legend>
+                <div class="form-grid form-grid--three">
+                    <div class="form-field">
+                        <label asp-for="Category" class="form-label"></label>
+                        <select asp-for="Category" asp-items="Model.CategoryOptions" class="form-select">
+                            <option value="">Select a category</option>
+                        </select>
+                        <span asp-validation-for="Category" class="field-validation"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label asp-for="StartTime" class="form-label"></label>
+                        <input asp-for="StartTime" type="time" class="form-control" step="60" data-downtime-start />
+                        <span asp-validation-for="StartTime" class="field-validation"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label asp-for="EndTime" class="form-label"></label>
+                        <input asp-for="EndTime" type="time" class="form-control" step="60" data-downtime-end />
+                        <span asp-validation-for="EndTime" class="field-validation"></span>
+                        <small class="form-hint" data-downtime-duration>Duration will be calculated automatically.</small>
+                    </div>
+                </div>
+
+                <div class="form-grid form-grid--two form-grid--spaced">
+                    <div class="form-field">
+                        <label asp-for="Reason" class="form-label"></label>
+                        <input asp-for="Reason" class="form-control" autocomplete="off"
+                               placeholder="Short cause, e.g. conveyor jam" />
+                        <span asp-validation-for="Reason" class="field-validation"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label asp-for="Remarks" class="form-label"></label>
+                        <textarea asp-for="Remarks" class="form-control" rows="2"
+                                  placeholder="Optional context for the maintenance team"></textarea>
+                        <span asp-validation-for="Remarks" class="field-validation"></span>
+                    </div>
+                </div>
+            </fieldset>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-app-primary">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
+                    Save downtime record
+                </button>
+                <button type="reset" class="btn-app-secondary">Reset form</button>
+                <a class="form-link" asp-controller="Dashboard" asp-action="Index">Cancel</a>
+            </div>
+        </form>
+    </section>
+
+    <aside class="management-aside">
+        <section class="panel-card aside-card">
+            <span class="aside-icon" aria-hidden="true">
+                <svg class="icon"><use href="#icon-clock"></use></svg>
+            </span>
+            <h2>Overnight handling</h2>
+            <p>
+                Shift C runs from 22:00 to 06:00. If the end time is earlier than the start time,
+                the event is treated as crossing midnight and its duration is calculated into the next day.
+            </p>
+        </section>
+
+        <section class="panel-card aside-card">
+            <span class="aside-icon" aria-hidden="true">
+                <svg class="icon"><use href="#icon-shield-check"></use></svg>
+            </span>
+            <h2>Validation rules</h2>
+            <ul class="check-list">
+                <li>Machine and shift must exist and be active.</li>
+                <li>Production date cannot be in the future.</li>
+                <li>End time must differ from start time.</li>
+                <li>The event must fall inside the selected shift.</li>
+                <li>Overlapping events for the same machine, date and shift are rejected.</li>
+                <li>Duration is calculated on the server, never trusted from the browser.</li>
+            </ul>
+        </section>
+
+        <section class="panel-card aside-card aside-card--quiet">
+            <h2>Related screens</h2>
+            <div class="aside-links">
+                <a asp-controller="Machines" asp-action="Index">Machine management</a>
+                <a asp-controller="Production" asp-action="Create">Record production</a>
+                <a asp-controller="Downtime" asp-action="Index">Downtime history</a>
+            </div>
+        </section>
+    </aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/management.js" asp-append-version="true"></script>
+}

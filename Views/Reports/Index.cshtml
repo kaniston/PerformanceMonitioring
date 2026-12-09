@@ -1,0 +1,436 @@
+@model ReportPageViewModel
+@{
+    ViewData["Title"] = "Production Reports";
+    ViewData["BreadcrumbTitle"] = "Production Reports";
+    ViewData["ActiveNav"] = "reports";
+
+    string Num(double value, string format = "N0") =>
+        value.ToString(format, CultureInfo.InvariantCulture);
+    string Pct(double value, string format = "0.0") =>
+        value.ToString(format, CultureInfo.InvariantCulture) + "%";
+
+    var startValue = Model.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var endValue = Model.EndDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var reportTypes = Enum.GetValues<ReportType>();
+    var overall = Model.Overall;
+}
+
+<header class="page-heading">
+    <div class="page-heading-main">
+        <div class="eyebrow">
+            <span class="eyebrow-rule" aria-hidden="true"></span>
+            Day 4 · Reporting
+        </div>
+        <div class="page-title-row">
+            <h1>Production reports</h1>
+            <span class="sample-badge sample-badge--entered">
+                <span class="sample-badge-dot" aria-hidden="true"></span>
+                Filtered server-side
+            </span>
+        </div>
+        <p class="page-subtitle">
+            Five report types with date-range, machine and shift filters, filtered CSV export
+            and a print-friendly layout.
+        </p>
+        <div class="page-meta">
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg>
+                <span>@Model.StartDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) – @Model.EndDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</span>
+            </span>
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-report"></use></svg>
+                <span>@Model.ReportType.ToDisplayName()</span>
+            </span>
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-cpu"></use></svg>
+                <span>@Model.MachineLabel · @Model.ShiftLabel</span>
+            </span>
+        </div>
+    </div>
+    <div class="page-heading-actions">
+        @if (Model.IsValid)
+        {
+            <a class="btn-export"
+               asp-controller="Reports"
+               asp-action="ExportCsv"
+               asp-route-startDate="@startValue"
+               asp-route-endDate="@endValue"
+               asp-route-reportType="@Model.ReportType"
+               asp-route-machineId="@Model.MachineId"
+               asp-route-shiftId="@Model.ShiftId"
+               title="Download the filtered report as CSV">
+                <svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg>
+                CSV
+            </a>
+            <button type="button" class="btn-export" data-print-report title="Print the filtered report">
+                <svg class="icon" aria-hidden="true"><use href="#icon-print"></use></svg>
+                Print
+            </button>
+        }
+    </div>
+</header>
+
+<partial name="_FlashMessages" />
+
+<form method="get" asp-controller="Reports" asp-action="Index" class="dashboard-filter report-filter"
+      role="search" aria-label="Filter report by type, date range, machine and shift">
+    <div class="filter-group">
+        <label class="filter-label" for="report-type">Report type</label>
+        <select class="form-select" id="report-type" name="reportType">
+            @foreach (var type in reportTypes)
+            {
+                <option value="@type" selected="@(type == Model.ReportType)">@type.ToDisplayName()</option>
+            }
+        </select>
+    </div>
+    <div class="filter-group filter-group--date">
+        <label class="filter-label" for="report-start">Start date</label>
+        <input type="date" class="form-control" id="report-start" name="startDate" value="@startValue" />
+    </div>
+    <div class="filter-group filter-group--date">
+        <label class="filter-label" for="report-end">End date</label>
+        <input type="date" class="form-control" id="report-end" name="endDate" value="@endValue" />
+    </div>
+    <div class="filter-group">
+        <label class="filter-label" for="report-machine">Machine</label>
+        <select class="form-select" id="report-machine" name="machineId">
+            <option value="">All machines</option>
+            @foreach (var machine in Model.MachineOptions)
+            {
+                <option value="@machine.Id" selected="@(string.Equals(machine.Id, Model.MachineId, StringComparison.OrdinalIgnoreCase))">
+                    @machine.MachineCode · @machine.MachineName
+                </option>
+            }
+        </select>
+    </div>
+    <div class="filter-group">
+        <label class="filter-label" for="report-shift">Shift</label>
+        <select class="form-select" id="report-shift" name="shiftId">
+            <option value="">All shifts</option>
+            @foreach (var shift in Model.ShiftOptions)
+            {
+                <option value="@shift.Id" selected="@(string.Equals(shift.Id, Model.ShiftId, StringComparison.OrdinalIgnoreCase))">
+                    @shift.ShiftName · @shift.Window
+                </option>
+            }
+        </select>
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="btn-filter">
+            <svg class="icon" aria-hidden="true"><use href="#icon-filter"></use></svg>
+            Generate report
+        </button>
+        <a class="btn-filter-reset" asp-controller="Reports" asp-action="Index">Reset</a>
+    </div>
+    <p class="filter-note">
+        <svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg>
+        <span>Maximum range: 366 days. The CSV export uses exactly the same filters and rows as the report shown here.</span>
+    </p>
+</form>
+
+@if (!Model.IsValid)
+{
+    <div class="alert alert-danger flash-message" role="alert">
+        <svg class="icon flash-message-icon" aria-hidden="true"><use href="#icon-alert-triangle"></use></svg>
+        <span class="flash-message-copy">@Model.ErrorMessage</span>
+    </div>
+}
+else
+{
+    <article class="report-sheet" aria-labelledby="report-title">
+        <header class="report-header">
+            <div>
+                <p class="report-kicker">OEE Pulse · demonstration report</p>
+                <h2 id="report-title">@Model.ReportType.ToDisplayName()</h2>
+                <p class="report-scope">
+                    @Model.StartDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture) – @Model.EndDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
+                    <span aria-hidden="true">·</span> @Model.MachineLabel <span aria-hidden="true">·</span> @Model.ShiftLabel
+                </p>
+            </div>
+            <div class="report-meta">
+                <span>Generated @Model.GeneratedAt.ToString("dd MMM yyyy HH:mm", CultureInfo.InvariantCulture)</span>
+                <span>@Model.DataRowCount data row(s)</span>
+                <span>@Model.EvaluatedShiftDays date/shift slice(s)</span>
+            </div>
+        </header>
+
+        <div class="source-strip report-source">
+            <span class="source-strip-badge source-strip-badge--sample @(Model.IncludesSampleData ? "" : "is-hidden")">Includes sample data</span>
+            <span class="source-strip-badge source-strip-badge--entered @(Model.IncludesEnteredRecords ? "" : "is-hidden")">Includes session records</span>
+            <span>@Model.DataSourceNote</span>
+        </div>
+
+        @if (overall is not null)
+        {
+            <div class="report-summary" aria-label="Report summary">
+                <div><span>OEE</span><strong>@Pct(overall.OeePercent, "0.00")</strong></div>
+                <div><span>Availability</span><strong>@Pct(overall.AvailabilityPercent, "0.0")</strong></div>
+                <div><span>Performance</span><strong>@Pct(overall.PerformancePercent, "0.0")</strong></div>
+                <div><span>Quality</span><strong>@Pct(overall.QualityPercent, "0.0")</strong></div>
+                <div><span>Total output</span><strong>@Num(overall.TotalProductionCount)</strong></div>
+                <div><span>Rejected</span><strong>@Num(overall.RejectedProductionCount)</strong></div>
+                <div><span>Downtime</span><strong>@Num(overall.DowntimeMinutes) min</strong></div>
+            </div>
+        }
+
+        @if (!Model.HasData)
+        {
+            <div class="empty-state">
+                <span class="empty-state-icon" aria-hidden="true">
+                    <svg class="icon"><use href="#icon-report"></use></svg>
+                </span>
+                <h3>No rows match this report</h3>
+                <p>No records exist for the selected report type, date range, machine and shift. The CSV export will contain headers only.</p>
+            </div>
+        }
+        else if (Model.ReportType == ReportType.DailyProduction)
+        {
+            <div class="table-responsive report-table-wrap">
+                <table class="machine-table data-table report-table">
+                    <caption>Daily production by date, shift and machine.</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Date</th>
+                            <th scope="col">Shift</th>
+                            <th scope="col">Machine</th>
+                            <th scope="col" class="num">Planned min</th>
+                            <th scope="col" class="num">Operating min</th>
+                            <th scope="col" class="num">Total</th>
+                            <th scope="col" class="num">Good</th>
+                            <th scope="col" class="num">Rejected</th>
+                            <th scope="col" class="num">A</th>
+                            <th scope="col" class="num">P</th>
+                            <th scope="col" class="num">Q</th>
+                            <th scope="col" class="num">OEE</th>
+                            <th scope="col">Source</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.DailyRows)
+                        {
+                            <tr>
+                                <td>@row.ProductionDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</td>
+                                <td>@row.Shift.ShiftName</td>
+                                <td><span class="table-primary">@row.Machine.MachineName</span><span class="table-secondary">@row.Machine.MachineCode</span></td>
+                                <td class="num">@Num(row.Metrics.PlannedProductionMinutes)</td>
+                                <td class="num">@Num(row.Metrics.OperatingTimeMinutes)</td>
+                                <td class="num">@Num(row.Metrics.TotalProductionCount)</td>
+                                <td class="num">@Num(row.Metrics.GoodProductionCount)</td>
+                                <td class="num">@Num(row.Metrics.RejectedProductionCount)</td>
+                                <td class="num">@Pct(row.Metrics.AvailabilityPercent)</td>
+                                <td class="num">@Pct(row.Metrics.PerformancePercent)</td>
+                                <td class="num">@Pct(row.Metrics.QualityPercent)</td>
+                                <td class="num"><strong>@Pct(row.Metrics.OeePercent, "0.00")</strong></td>
+                                <td>@row.DataSourceLabel</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else if (Model.ReportType == ReportType.MachinePerformance)
+        {
+            <div class="table-responsive report-table-wrap">
+                <table class="machine-table data-table report-table">
+                    <caption>Machine performance across the selected range.</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Machine</th>
+                            <th scope="col">Line</th>
+                            <th scope="col" class="num">Planned min</th>
+                            <th scope="col" class="num">Operating min</th>
+                            <th scope="col" class="num">Total</th>
+                            <th scope="col" class="num">Rejected</th>
+                            <th scope="col" class="num">A</th>
+                            <th scope="col" class="num">P</th>
+                            <th scope="col" class="num">Q</th>
+                            <th scope="col" class="num">OEE</th>
+                            <th scope="col">Top loss contributors</th>
+                            <th scope="col">Source</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.MachineRows)
+                        {
+                            <tr>
+                                <td><span class="table-primary">@row.Machine.MachineName</span><span class="table-secondary">@row.Machine.MachineCode</span></td>
+                                <td>@row.Machine.ProductionLine</td>
+                                <td class="num">@Num(row.Metrics.PlannedProductionMinutes)</td>
+                                <td class="num">@Num(row.Metrics.OperatingTimeMinutes)</td>
+                                <td class="num">@Num(row.Metrics.TotalProductionCount)</td>
+                                <td class="num">@Num(row.Metrics.RejectedProductionCount)</td>
+                                <td class="num">@Pct(row.Metrics.AvailabilityPercent)</td>
+                                <td class="num">@Pct(row.Metrics.PerformancePercent)</td>
+                                <td class="num">@Pct(row.Metrics.QualityPercent)</td>
+                                <td class="num"><strong>@Pct(row.Metrics.OeePercent, "0.00")</strong></td>
+                                <td>@row.LossContributors</td>
+                                <td>@(row.IncludesEnteredRecords ? "Session" : "Sample")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else if (Model.ReportType == ReportType.ShiftPerformance)
+        {
+            <div class="table-responsive report-table-wrap">
+                <table class="machine-table data-table report-table">
+                    <caption>Shift performance across the selected range.</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Shift</th>
+                            <th scope="col">Window</th>
+                            <th scope="col" class="num">Machines</th>
+                            <th scope="col" class="num">Planned min</th>
+                            <th scope="col" class="num">Operating min</th>
+                            <th scope="col" class="num">Total</th>
+                            <th scope="col" class="num">Rejected</th>
+                            <th scope="col" class="num">A</th>
+                            <th scope="col" class="num">P</th>
+                            <th scope="col" class="num">Q</th>
+                            <th scope="col" class="num">OEE</th>
+                            <th scope="col">Source</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.ShiftRows)
+                        {
+                            <tr>
+                                <td><span class="table-primary">@row.Shift.ShiftName</span></td>
+                                <td>@row.Shift.Window</td>
+                                <td class="num">@Num(row.MachineCount)</td>
+                                <td class="num">@Num(row.Metrics.PlannedProductionMinutes)</td>
+                                <td class="num">@Num(row.Metrics.OperatingTimeMinutes)</td>
+                                <td class="num">@Num(row.Metrics.TotalProductionCount)</td>
+                                <td class="num">@Num(row.Metrics.RejectedProductionCount)</td>
+                                <td class="num">@Pct(row.Metrics.AvailabilityPercent)</td>
+                                <td class="num">@Pct(row.Metrics.PerformancePercent)</td>
+                                <td class="num">@Pct(row.Metrics.QualityPercent)</td>
+                                <td class="num"><strong>@Pct(row.Metrics.OeePercent, "0.00")</strong></td>
+                                <td>@(row.IncludesEnteredRecords ? "Session" : "Sample")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else if (Model.ReportType == ReportType.Downtime)
+        {
+            <div class="table-responsive report-table-wrap">
+                <table class="machine-table data-table report-table">
+                    <caption>Recorded downtime events in the selected range.</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Date</th>
+                            <th scope="col">Shift</th>
+                            <th scope="col">Machine</th>
+                            <th scope="col">Category</th>
+                            <th scope="col" class="num">Duration</th>
+                            <th scope="col">Window</th>
+                            <th scope="col">Reason</th>
+                            <th scope="col">Source</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.DowntimeRows)
+                        {
+                            <tr>
+                                <td>@row.ProductionDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</td>
+                                <td>@row.Shift.ShiftName</td>
+                                <td><span class="table-primary">@row.Machine.MachineName</span><span class="table-secondary">@row.Machine.MachineCode</span></td>
+                                <td><span class="category-tag category-tag--@row.Record.Category.ToCssKey()">@row.Record.Category.ToDisplayName()</span></td>
+                                <td class="num">@Num(row.Record.DurationMinutes) min</td>
+                                <td>@row.Record.StartTime.ToString("HH:mm", CultureInfo.InvariantCulture) – @row.Record.EndTime.ToString("HH:mm", CultureInfo.InvariantCulture)</td>
+                                <td>@row.Record.Reason</td>
+                                <td>@row.DataSourceLabel</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="report-summary-grid">
+                <section class="report-block" aria-labelledby="summary-targets-title">
+                    <h3 id="summary-targets-title">Target comparison</h3>
+                    <div class="table-responsive">
+                        <table class="machine-table data-table report-table">
+                            <caption>Session demonstration targets compared with calculated actuals.</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Metric</th>
+                                    <th scope="col" class="num">Target</th>
+                                    <th scope="col" class="num">Actual</th>
+                                    <th scope="col" class="num">Difference</th>
+                                    <th scope="col" class="num">Achievement</th>
+                                    <th scope="col">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in Model.TargetComparison)
+                                {
+                                    var format = row.Decimals == 0 ? "N0" : "N2";
+                                    <tr>
+                                        <td><span class="table-primary">@row.MetricName</span><span class="table-secondary">@row.Basis</span></td>
+                                        <td class="num">@Num(row.TargetValue, format) @row.Unit</td>
+                                        <td class="num">@Num(row.ActualValue, format) @row.Unit</td>
+                                        <td class="num">@Num(row.Difference, format) @row.Unit</td>
+                                        <td class="num">@Pct(row.AchievementPercent, "0.0")</td>
+                                        <td><span class="status-pill status-pill--@row.Status.ToCssModifier()"><span class="status-pill-dot" aria-hidden="true"></span>@row.StatusLabel</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                @if (Model.LossAnalysis is { } losses)
+                {
+                    <section class="report-block" aria-labelledby="summary-loss-title">
+                        <h3 id="summary-loss-title">Quantified losses</h3>
+                        <div class="table-responsive">
+                            <table class="machine-table data-table report-table">
+                                <caption>Recorded and estimated OEE losses.</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Category</th>
+                                        <th scope="col">Loss type</th>
+                                        <th scope="col">Basis</th>
+                                        <th scope="col" class="num">Minutes</th>
+                                        <th scope="col" class="num">Contribution</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var category in losses.Categories)
+                                    {
+                                        foreach (var item in category.Items)
+                                        {
+                                            <tr>
+                                                <td>@category.Name</td>
+                                                <td>@item.LossType</td>
+                                                <td>@(item.IsEstimated ? "Estimated" : "Recorded")</td>
+                                                <td class="num">@Num(item.Minutes, "N1")</td>
+                                                <td class="num">@Pct(item.ContributionPercent, "0.0")</td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="report-methodology">@losses.MethodologyNote</p>
+                    </section>
+                }
+            </div>
+        }
+
+        <footer class="report-footer">
+            <span>Fictional demonstration data · no database or live machine connection</span>
+            <span>Targets and thresholds are editable demonstration values, not official company targets.</span>
+        </footer>
+    </article>
+}
+
+@section Scripts {
+    <script src="~/js/reports.js" asp-append-version="true"></script>
+}

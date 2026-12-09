@@ -1,0 +1,152 @@
+@model IReadOnlyList<MachineListItem>
+@{
+    ViewData["Title"] = "Machine Management";
+    ViewData["BreadcrumbTitle"] = "Machine Management";
+    ViewData["ActiveNav"] = "machines";
+}
+
+<header class="page-heading">
+    <div class="page-heading-main">
+        <div class="eyebrow">
+            <span class="eyebrow-rule" aria-hidden="true"></span>
+            Day 3 · Master data
+        </div>
+        <div class="page-title-row">
+            <h1>Machine management</h1>
+            <span class="sample-badge sample-badge--entered">
+                <span class="sample-badge-dot" aria-hidden="true"></span>
+                Session-only demonstration
+            </span>
+        </div>
+        <p class="page-subtitle">
+            Maintain the fictional production assets used by production and downtime entry.
+        </p>
+        <div class="page-meta">
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-cpu"></use></svg>
+                <span>@Model.Count asset(s)</span>
+            </span>
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-database"></use></svg>
+                <span>In-memory demonstration store</span>
+            </span>
+        </div>
+    </div>
+    <div class="page-heading-actions">
+        <a class="btn-app-primary" asp-controller="Machines" asp-action="Create">
+            <svg class="icon" aria-hidden="true"><use href="#icon-cpu"></use></svg>
+            Add machine
+        </a>
+    </div>
+</header>
+
+<partial name="_FlashMessages" />
+
+<section class="panel-card table-panel" aria-labelledby="machine-list-title">
+    <div class="panel-heading panel-heading--table">
+        <div>
+            <h2 id="machine-list-title">Plant assets</h2>
+            <p>Built-in demonstration machines can be deactivated but not deleted.</p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="machine-table data-table">
+            <caption class="visually-hidden">Machine master data and related record counts.</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Machine</th>
+                    <th scope="col">Department / line</th>
+                    <th scope="col">Type</th>
+                    <th scope="col" class="num">Default min</th>
+                    <th scope="col" class="num">Ideal cycle</th>
+                    <th scope="col" class="num">Production</th>
+                    <th scope="col" class="num">Downtime</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="col-actions">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    var machine = item.Machine;
+                    <tr>
+                        <td>
+                            <span class="table-primary">@machine.MachineName</span>
+                            <span class="table-secondary">
+                                @machine.MachineCode
+                                @if (item.IsSeeded)
+                                {
+                                    <span class="inline-tag">Built-in</span>
+                                }
+                            </span>
+                        </td>
+                        <td>
+                            <span class="table-primary">@machine.Department</span>
+                            <span class="table-secondary">@machine.ProductionLine</span>
+                        </td>
+                        <td>@machine.MachineType</td>
+                        <td class="num">@machine.PlannedProductionMinutes</td>
+                        <td class="num">@machine.IdealCycleTimeSeconds.ToString("0.##", CultureInfo.InvariantCulture) s</td>
+                        <td class="num">@item.ProductionRecordCount</td>
+                        <td class="num">@item.DowntimeRecordCount</td>
+                        <td>
+                            @if (machine.IsActive)
+                            {
+                                <span class="status-pill status-pill--good">
+                                    <span class="status-pill-dot" aria-hidden="true"></span>
+                                    Active
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="status-pill status-pill--info">
+                                    <span class="status-pill-dot" aria-hidden="true"></span>
+                                    Inactive
+                                </span>
+                            }
+                        </td>
+                        <td class="col-actions">
+                            <div class="row-actions">
+                                <a class="row-action" asp-controller="Machines" asp-action="Details" asp-route-id="@machine.Id">Details</a>
+                                <a class="row-action" asp-controller="Machines" asp-action="Edit" asp-route-id="@machine.Id">Edit</a>
+                                <form asp-controller="Machines" asp-action="SetActive" asp-route-id="@machine.Id" method="post" class="inline-form">
+                                    <input type="hidden" name="isActive" value="@(machine.IsActive ? "false" : "true")" />
+                                    <button type="submit" class="row-action row-action--button">
+                                        @(machine.IsActive ? "Deactivate" : "Activate")
+                                    </button>
+                                </form>
+                                @if (item.CanDelete)
+                                {
+                                    <form asp-controller="Machines" asp-action="Delete" asp-route-id="@machine.Id" method="post" class="inline-form"
+                                          data-confirm="Delete @machine.MachineCode? This cannot be undone.">
+                                        <button type="submit" class="row-action row-action--button row-action--danger">Delete</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel-note">
+        <svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg>
+        <span>
+            Machine master data is session-only. Deletion is blocked for built-in machines and for any
+            machine referenced by production or downtime records; deactivate it instead.
+        </span>
+    </div>
+</section>
+
+<div class="page-actions-footer">
+    <a class="btn-app-secondary" asp-controller="Dashboard" asp-action="Index">
+        <svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
+        Back to dashboard
+    </a>
+</div>
+
+@section Scripts {
+    <script src="~/js/management.js" asp-append-version="true"></script>
+}

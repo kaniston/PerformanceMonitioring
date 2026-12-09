@@ -1,0 +1,144 @@
+﻿@{
+    ViewData["Title"] = "About this prototype";
+    ViewData["BreadcrumbTitle"] = "About this build";
+}
+
+<header class="page-heading">
+    <div class="page-heading-main">
+        <div class="eyebrow">
+            <span class="eyebrow-rule" aria-hidden="true"></span>
+            Day 3 build
+        </div>
+        <div class="page-title-row">
+            <h1>Industrial OEE with database-ready data management</h1>
+            <span class="sample-badge sample-badge--entered">
+                <span class="sample-badge-dot" aria-hidden="true"></span>
+                Session-only demonstration
+            </span>
+        </div>
+        <p class="page-subtitle">
+            A server-rendered ASP.NET Core MVC application with validated production entry, machine master data and downtime capture.
+        </p>
+        <div class="page-meta">
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-layers"></use></svg>
+                <span>Repository-backed architecture</span>
+            </span>
+            <span class="meta-chip">
+                <svg class="icon" aria-hidden="true"><use href="#icon-database"></use></svg>
+                <span>In-memory demonstration store</span>
+            </span>
+            <span class="meta-chip meta-chip--data">
+                <svg class="icon" aria-hidden="true"><use href="#icon-factory"></use></svg>
+                <span>No live connectivity</span>
+            </span>
+        </div>
+    </div>
+    <div class="page-heading-actions">
+        <a class="btn-app-primary" asp-controller="Dashboard" asp-action="Index">
+            Open dashboard
+            <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+    </div>
+</header>
+
+<div class="about-grid">
+    <section class="panel-card about-card">
+        <span class="about-icon" aria-hidden="true">
+            <svg class="icon"><use href="#icon-gauge"></use></svg>
+        </span>
+        <h2>What this Day 3 build proves</h2>
+        <p>
+            The dashboard remains a working vertical slice of an OEE monitoring platform. Day 3 adds
+            validated data entry and machine management without removing the Day 1 and Day 2 analytics.
+        </p>
+        <ul class="about-list">
+            <li>
+                <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
+                <span><strong>Production entry:</strong> planned and operating time, cycle rate, good and rejected quantities.</span>
+            </li>
+            <li>
+                <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
+                <span><strong>Machine management:</strong> list, details, create, edit, activate, deactivate and protected deletion.</span>
+            </li>
+            <li>
+                <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
+                <span><strong>Downtime entry:</strong> category capture, overnight-aware durations and overlap rejection.</span>
+            </li>
+        </ul>
+    </section>
+
+    <section class="panel-card about-card">
+        <span class="about-icon" aria-hidden="true">
+            <svg class="icon"><use href="#icon-layers"></use></svg>
+        </span>
+        <h2>Architecture at a glance</h2>
+        <p>
+            Controllers are thin. Validation and orchestration live in application services, data access sits
+            behind repository interfaces, and OEE formulas stay in the calculator.
+        </p>
+        <ul class="about-list">
+            <li>
+                <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
+                <span><strong>Repository contracts:</strong> machine, production, downtime and shift persistence interfaces.</span>
+            </li>
+            <li>
+                <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
+                <span><strong>Application services:</strong> centralized validation, duplicate protection and deletion rules.</span>
+            </li>
+            <li>
+                <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
+                <span><strong>OeeCalculator:</strong> explicit operating-time overload plus the unchanged downtime-based formulas.</span>
+            </li>
+        </ul>
+    </section>
+
+    <section class="panel-card about-card">
+        <span class="about-icon" aria-hidden="true">
+            <svg class="icon"><use href="#icon-shield-check"></use></svg>
+        </span>
+        <h2>Data and scope</h2>
+        <p>
+            Every machine name, quantity, loss event and shift figure shown in this application is fictional.
+            No Hyundai or other company production data is used.
+        </p>
+        <ul class="about-list">
+            <li>
+                <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
+                <span><strong>No database yet:</strong> the provider decision is pending company confirmation.</span>
+            </li>
+            <li>
+                <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
+                <span><strong>Session-only records:</strong> entered data is lost when the application restarts.</span>
+            </li>
+            <li>
+                <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"></use></svg>
+                <span><strong>No machine connectivity:</strong> sample data is never presented as live telemetry.</span>
+            </li>
+        </ul>
+    </section>
+</div>
+
+<div class="about-callout">
+    <svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg>
+    <p>
+        <strong>Database integration is still pending company confirmation.</strong>
+        The repository interfaces and DI registrations are ready for a confirmed provider. Until then,
+        <code>DemoProductionDataStore</code> supplies a clearly labelled in-memory demonstration implementation.
+        The deterministic sample provider remains the dashboard fallback when no entered record exists for the
+        selected date and shift.
+    </p>
+</div>
+
+<div class="about-actions">
+    <a class="btn-app-primary" asp-controller="Dashboard" asp-action="Index">
+        Return to dashboard
+        <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+    </a>
+    <a class="btn-app-secondary" asp-controller="Production" asp-action="Create">
+        Record production
+    </a>
+    <a class="btn-app-secondary" asp-controller="Machines" asp-action="Index">
+        Manage machines
+    </a>
+</div>

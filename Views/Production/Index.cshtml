@@ -1,0 +1,118 @@
+@model IReadOnlyList<ProductionHistoryItem>
+@{
+    ViewData["Title"] = "Production History";
+    ViewData["BreadcrumbTitle"] = "Production History";
+    ViewData["ActiveNav"] = "production";
+
+    string Number(double value, string format = "N0") =>
+        value.ToString(format, CultureInfo.InvariantCulture);
+}
+
+<header class="page-heading">
+    <div class="page-heading-main">
+        <div class="eyebrow">
+            <span class="eyebrow-rule" aria-hidden="true"></span>
+            Production data management
+        </div>
+        <div class="page-title-row">
+            <h1>Session production records</h1>
+            <span class="sample-badge sample-badge--entered">
+                <span class="sample-badge-dot" aria-hidden="true"></span>
+                In-memory demonstration
+            </span>
+        </div>
+        <p class="page-subtitle">
+            Production records entered in this running application. Sample dashboard records are not listed here.
+        </p>
+    </div>
+    <div class="page-heading-actions">
+        <a class="btn-app-primary" asp-controller="Production" asp-action="Create">
+            <svg class="icon" aria-hidden="true"><use href="#icon-cube"></use></svg>
+            Record production
+        </a>
+    </div>
+</header>
+
+<partial name="_FlashMessages" />
+
+<section class="panel-card table-panel" aria-labelledby="production-history-title">
+    <div class="panel-heading panel-heading--table">
+        <div>
+            <h2 id="production-history-title">Entered production</h2>
+            <p>@Model.Count record(s) in the session store</p>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <span class="empty-state-icon" aria-hidden="true">
+                <svg class="icon"><use href="#icon-cube"></use></svg>
+            </span>
+            <h3>No production records entered yet</h3>
+            <p>Use the production entry screen to add a record for a machine, date and shift.</p>
+            <a class="btn-app-primary" asp-controller="Production" asp-action="Create">
+                Record production
+                <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="machine-table data-table">
+                <caption class="visually-hidden">
+                    Production records entered in this demonstration session.
+                </caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Shift</th>
+                        <th scope="col">Machine</th>
+                        <th scope="col" class="num">Planned min</th>
+                        <th scope="col" class="num">Operating min</th>
+                        <th scope="col" class="num">Ideal cycle</th>
+                        <th scope="col" class="num">Total</th>
+                        <th scope="col" class="num">Good</th>
+                        <th scope="col" class="num">Rejected</th>
+                        <th scope="col">Recorded</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.Record.ProductionDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</td>
+                            <td>@item.ShiftName</td>
+                            <td>
+                                <span class="table-primary">@item.MachineName</span>
+                                <span class="table-secondary">@item.MachineCode</span>
+                            </td>
+                            <td class="num">@Number(item.Record.PlannedProductionTimeMinutes)</td>
+                            <td class="num">@Number(item.Record.OperatingTimeMinutes)</td>
+                            <td class="num">@Number(item.Record.IdealCycleTimeSeconds, "0.##") s</td>
+                            <td class="num">@Number(item.Record.TotalProductionCount)</td>
+                            <td class="num">@Number(item.Record.GoodProductionCount)</td>
+                            <td class="num">@Number(item.Record.RejectedProductionCount)</td>
+                            <td>@item.Record.RecordedAt.ToLocalTime().ToString("dd MMM HH:mm", CultureInfo.InvariantCulture)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="panel-note">
+            <svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg>
+            <span>
+                These rows are session-only. Restarting the application clears them; no database is configured.
+            </span>
+        </div>
+    }
+</section>
+
+<div class="page-actions-footer">
+    <a class="btn-app-secondary" asp-controller="Dashboard" asp-action="Index">
+        <svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"></use></svg>
+        Back to dashboard
+    </a>
+</div>
